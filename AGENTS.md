@@ -161,6 +161,14 @@ The public-subnet EC2 layout is a cost-conscious coursework design. Its public a
 
 Do not weaken tests, hide errors, add unrelated features or delegate to sub-agents unless the user requests it.
 
-## 13. Terraform mutation gate
+## 13. AWS Academy Learner Lab
+
+Deployment targets a Learner Lab: temporary session-token credentials, no IAM role creation (use the provided `LabInstanceProfile`), a fixed credit and possible service restrictions. Read `docs/infrastructure/learner-lab.md` before writing Terraform or IAM. The conflicts with the fixed design are tracked as LL-1 to LL-4 in `docs/delivery/open-decisions.md`; do not change the IAM design until approved. Never write lab credentials to files in the repository.
+
+## 14. Agent tooling for AWS
+
+The AWS `aws-core` plugin (skills plus a documentation MCP server) is enabled for this repository in `.claude/settings.json`; install steps for other agents are in `docs/references.md`. Use its skills (for example `aws-database`, `aws-networking`, `aws-iam`, `aws-observability`, `aws-billing-and-cost-management`) for AWS guidance. It covers CDK and CloudFormation, not Terraform, so use the Terraform AWS provider docs for HCL. Keep its MCP server credential-less (`--skip-auth`).
+
+## 15. Terraform mutation gate
 
 Never run `terraform apply` or `terraform destroy`, delete persistent data, or change billing-sensitive AWS resources without explicit user approval after showing the exact plan, account, Region and cost estimate.

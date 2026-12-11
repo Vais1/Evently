@@ -89,6 +89,18 @@ Stateless mode has trade-offs around session revocation and cookie lifetime. Ver
 - AWS provider: https://registry.terraform.io/providers/hashicorp/aws/latest/docs
 - S3 backend: https://developer.hashicorp.com/terraform/language/backend/s3
 
+## AWS agent tooling and Learner Lab
+
+- Agent Toolkit for AWS (quick start): https://docs.aws.amazon.com/agent-toolkit/latest/userguide/quick-start.html
+- Plugins: https://docs.aws.amazon.com/agent-toolkit/latest/userguide/plugins.html
+- Source (Apache-2.0): https://github.com/aws/agent-toolkit-for-aws
+- Install in Claude Code (this repository already enables it at project scope): `claude plugin install aws-core@claude-plugins-official --scope project`
+- Install in Codex (user-level marketplace step; project scoping not verified): `codex plugin marketplace add aws/agent-toolkit-for-aws`, then `/plugins` and install **aws-core**
+- Skills only, for agents without plugin support: `npx skills add aws/agent-toolkit-for-aws/skills`
+- DynamoDB data-modelling MCP server (optional): https://awslabs.github.io/mcp/servers/dynamodb-mcp-server
+- Terraform MCP: use HashiCorp's server; the awslabs Terraform server is superseded.
+- AWS Academy Learner Lab: constraints and our checklist in [infrastructure/learner-lab.md](infrastructure/learner-lab.md).
+
 ## Agent documentation
 
 - Claude Code: https://code.claude.com/docs/

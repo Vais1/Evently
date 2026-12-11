@@ -15,7 +15,7 @@ required = [
     "docs/architecture/aws.md", "docs/architecture/data-model.md", "docs/architecture/api-contracts.md",
     "docs/architecture/authentication.md", "docs/architecture/object-storage.md", "docs/architecture/security.md",
     "docs/architecture/repository-structure.md", "docs/architecture/diagrams.md",
-    "docs/infrastructure/terraform.md", "docs/infrastructure/cost-and-operations.md",
+    "docs/infrastructure/terraform.md", "docs/infrastructure/cost-and-operations.md", "docs/infrastructure/learner-lab.md",
     "docs/ui/design-system.md", "docs/ui/screens.md", "docs/ui/component-map.md",
     "docs/delivery/implementation-plan.md", "docs/delivery/testing-and-evidence.md", "docs/delivery/open-decisions.md",
     "docs/prompts/start-here.md", "docs/prompts/review-and-ship.md",

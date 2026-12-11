@@ -15,6 +15,17 @@ The architecture baseline is fixed unless the user explicitly approves a change.
 | AWS Pricing Calculator refresh | Verify the US$9.20 estimate with actual inputs | Both |
 | Terraform state strategy | Local single-operator state or remote backend/locking | Infrastructure lead |
 
+## Learner Lab conflicts (proposed changes, not yet approved)
+
+The team uses an AWS Academy Learner Lab; see [../infrastructure/learner-lab.md](../infrastructure/learner-lab.md). These conflict with fixed decisions, so none is applied until approved.
+
+| # | Current decision | Conflict | Smallest proposed change |
+|---|---|---|---|
+| LL-1 | Terraform creates a least-privilege EC2 role and instance profile | Lab denies IAM creation; only `LabRole`/`LabInstanceProfile` exist | Reference the existing instance profile through a Terraform data source; document that scoped policies cannot be demonstrated, and show the lab role's actual permissions in the report |
+| LL-2 | Budget ceiling US$20 | Lab credit may be lower | Treat the lower of the lab credit and US$20 as the stop-work ceiling |
+| LL-3 | HTTPS with ACM on a team domain before OAuth | ACM and domain availability in the lab are unverified | Verify in the lab. If unavailable, record the limitation and a fallback (decision needed from the team) |
+| LL-4 | Remote or single-operator Terraform state | Credentials rotate each session | Keep local state with one operator, outside Git |
+
 ## Implementation-level choices to verify
 
 - Exact Node.js LTS version supported by current TanStack Start, Hono and dependencies.

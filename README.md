@@ -12,6 +12,8 @@ Specification and agent tooling are complete; application code and Terraform are
 
 React + TanStack Start + Vite · Hono on Node.js LTS · pnpm workspace · DynamoDB (`EventlyData`) via AWS SDK v3 · S3 · Better Auth (stateless Google OAuth) · UI Arc + selective Panel UI Web + Tabler Icons · EC2 + ALB + Auto Scaling across two AZs · Terraform · `us-east-1`.
 
+Deployed in an AWS Academy Learner Lab; its constraints are in [`docs/infrastructure/learner-lab.md`](docs/infrastructure/learner-lab.md).
+
 Not used: RDS/PostgreSQL, SQLite in production, Drizzle or any ORM, NAT Gateway, PaaS-only hosting. Details: [`docs/architecture/stack.md`](docs/architecture/stack.md).
 
 ## For coding agents
@@ -21,6 +23,7 @@ Not used: RDS/PostgreSQL, SQLite in production, Drizzle or any ORM, NAT Gateway,
 | [`AGENTS.md`](AGENTS.md) | Canonical rules for every agent (Codex, Claude Code, Cursor, Copilot, …) |
 | [`CLAUDE.md`](CLAUDE.md) | Imports `AGENTS.md`; adds Claude Code specifics only |
 | `.claude/skills/evently-project/`, `.agents/skills/evently-project/` | Identical project skill for Claude Code and `.agents`-aware tools |
+| `.claude/settings.json` | Enables the official AWS `aws-core` plugin (skills + docs MCP) for this repo |
 | [`docs/README.md`](docs/README.md) | Task-to-document map |
 | [`docs/prompts/`](docs/prompts) | Ready-to-use implementation and review prompts |
 

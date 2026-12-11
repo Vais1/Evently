@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-12 — AWS tooling and Learner Lab
+
+- Enabled the official AWS `aws-core` plugin at project scope (`.claude/settings.json`); its MCP server runs credential-less.
+- Added `docs/infrastructure/learner-lab.md`, decisions LL-1 to LL-4, and AGENTS.md sections 13–14.
+
 ## 2026-12-12 — Reorganised for coding agents
 
 - Moved the flat 30-file kit into `docs/` (product, architecture, infrastructure, ui, delivery, prompts) with a task-to-document index.

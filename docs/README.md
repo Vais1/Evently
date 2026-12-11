@@ -13,6 +13,7 @@ Rules for agents are in [`../AGENTS.md`](../AGENTS.md). This index routes you to
 | Building screens | [ui/design-system.md](ui/design-system.md), [ui/screens.md](ui/screens.md), [ui/component-map.md](ui/component-map.md) |
 | Scaffolding the workspace | [architecture/repository-structure.md](architecture/repository-structure.md), [delivery/implementation-plan.md](delivery/implementation-plan.md) |
 | Writing Terraform or reasoning about AWS | [architecture/aws.md](architecture/aws.md), [infrastructure/terraform.md](infrastructure/terraform.md), [architecture/security.md](architecture/security.md) |
+| Deploying in the AWS Academy Learner Lab | [infrastructure/learner-lab.md](infrastructure/learner-lab.md), [delivery/open-decisions.md](delivery/open-decisions.md) |
 | Checking cost or teardown | [infrastructure/cost-and-operations.md](infrastructure/cost-and-operations.md) |
 | Writing tests or collecting evidence | [delivery/testing-and-evidence.md](delivery/testing-and-evidence.md) |
 | Preparing the report, demo or disclosure | [product/assignment-requirements.md](product/assignment-requirements.md), [product/demo-script.md](product/demo-script.md), [product/ai-use-disclosure.md](product/ai-use-disclosure.md), [product/team-plan.md](product/team-plan.md) |
@@ -27,7 +28,7 @@ docs/
   architecture/    design-document (agreed baseline), overview, stack, aws, data-model,
                    api-contracts, authentication, object-storage, security,
                    repository-structure, diagrams
-  infrastructure/  terraform, cost-and-operations
+  infrastructure/  terraform, cost-and-operations, learner-lab
   ui/              design-system, screens, component-map
   delivery/        implementation-plan, testing-and-evidence, open-decisions
   prompts/         start-here, review-and-ship
