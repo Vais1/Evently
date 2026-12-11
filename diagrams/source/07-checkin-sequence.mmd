@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  actor Organizer
+  participant ALB as Application Load Balancer
+  participant API as Hono API
+  participant DB as DynamoDB
+  Organizer->>ALB: POST /api/organizer/events/:eventId/check-ins
+  ALB->>API: Route to API target group :4000
+  API->>API: Verify organizer session and event ownership
+  API->>API: Hash submitted ticket token
+  API->>DB: Strongly consistent GetItem by ticket hash
+  DB-->>API: Ticket and event reference
+  API->>DB: TransactWriteItems
+  Note over DB: Update ticket only if status = REGISTERED\nIncrement event checkedInCount only if organizer owns event\nBoth writes commit or neither commits
+  alt Transaction succeeds
+    DB-->>API: Checked in
+    API-->>ALB: Success + attendee details
+    ALB-->>Organizer: Show confirmation
+  else Already used or invalid
+    DB-->>API: Conditional failure / no matching ticket
+    API-->>ALB: Already checked in or invalid
+    ALB-->>Organizer: Show clear result
+  end

@@ -1,0 +1,15 @@
+flowchart TB
+  Event["Event item\nPK EVENT#eventId · SK META\ntitle, venue, startsAt, endsAt, capacity\nregisteredCount, checkedInCount, status\norganizerId, bannerKey"]
+  Registration["Registration / ticket item\nPK TICKET#tokenHash · SK META\neventId, registrationId, attendeeName, email\nstatus, registeredAt, checkedInAt"]
+  Claim["Email claim item\nPK EVENT#eventId · SK EMAIL#emailHash\nregistrationId, createdAt"]
+  subgraph GSI1["GSI1 · public events and event attendees"]
+    Public["Published events\nGSI1PK PUBLIC#PUBLISHED\nGSI1SK START#time#eventId"]
+    Attendees["Event registrations\nGSI1PK EVENT#eventId\nGSI1SK REG#time#registrationId"]
+  end
+  subgraph GSI2["GSI2 · organizer event listing"]
+    Organizer["Organizer events\nGSI2PK ORGANIZER#organizerId\nGSI2SK CREATED#time#eventId"]
+  end
+  Event --> Public
+  Event --> Organizer
+  Registration --> Attendees
+  Event -. "same table" .- Claim

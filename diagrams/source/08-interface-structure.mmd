@@ -1,0 +1,15 @@
+flowchart LR
+  subgraph Public["Public attendee experience"]
+    List[Published event list] --> Detail[Event details]
+    Detail --> Register[Guest registration\nName + email]
+    Register --> Ticket[QR ticket\nCode + print/save]
+  end
+  subgraph Organizer["Authenticated organizer workspace"]
+    Login[Google sign-in\nEmail allowlist] --> Dashboard[Event dashboard]
+    Dashboard --> Manage[Create / edit / publish / close]
+    Dashboard --> Attendees[Attendee list + totals]
+    Dashboard --> Scan[QR scanner]
+    Scan --> Manual[Manual ticket-code fallback]
+    Attendees --> Export[CSV export]
+  end
+  Note["Compact, responsive UI.\nIllustrative counts in the PNG are placeholders."]

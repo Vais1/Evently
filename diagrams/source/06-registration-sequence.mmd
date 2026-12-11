@@ -1,0 +1,20 @@
+sequenceDiagram
+  autonumber
+  actor Attendee
+  participant ALB as Application Load Balancer
+  participant API as Hono API
+  participant DB as DynamoDB
+  Attendee->>ALB: POST /api/events/:eventId/registrations
+  ALB->>API: Route to API target group :4000
+  API->>API: Validate input; normalize email; generate 128-bit token
+  API->>DB: TransactWriteItems
+  Note over DB: 1. Update event only if PUBLISHED and registeredCount < capacity<br/>2. Put ticket item if token hash does not exist<br/>3. Put email claim if normalized email is not already claimed
+  alt All conditions pass
+    DB-->>API: Transaction committed
+    API-->>ALB: Ticket code and QR payload
+    ALB-->>Attendee: Registration confirmed
+  else Any condition fails
+    DB-->>API: Transaction cancelled; no partial writes
+    API-->>ALB: 409 duplicate, full or closed
+    ALB-->>Attendee: Clear validation result
+  end

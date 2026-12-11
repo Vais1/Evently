@@ -1,0 +1,18 @@
+flowchart TB
+  Traffic[Application traffic] --> ALB[Application Load Balancer]
+  ALB -->|Healthy targets only| ASG[Auto Scaling Group\nMin 2 · Desired 2 · Max 3\nCPU target 50%]
+  CW[CloudWatch metrics and alarms] --> ASG
+  subgraph AZA["Availability Zone A"]
+    A[EC2 instance A]
+    Scale[Scale-out instance when demand rises]
+  end
+  subgraph AZB["Availability Zone B"]
+    B[EC2 instance B]
+    Replace[Replace unhealthy instance]
+  end
+  ASG --> A
+  ASG --> B
+  ASG --> Scale
+  A -->|Health check failure| Replace
+  B -->|Health check failure| Replace
+  ALB -. "Stops normal routing to unhealthy target" .-> Replace

@@ -1,0 +1,20 @@
+flowchart LR
+  Browser[Browser · attendee or organizer]
+  subgraph ALB["Application Load Balancer"]
+    Default["Default rule · all non-API paths"]
+    APIPath["Path rule · /api/*"]
+  end
+  subgraph EC2["Each EC2 instance runs the same release"]
+    Web["TanStack Start · :3000\nGET /healthz"]
+    Hono["Hono API · :4000\nGET /api/health"]
+    BetterAuth["Better Auth\nStateless Google OAuth"]
+    SDK["AWS SDK v3\nInstance profile credentials"]
+    Web --> Hono
+    Hono --> BetterAuth
+    Hono --> SDK
+  end
+  Browser --> Default --> Web
+  Browser --> APIPath --> Hono
+  SDK --> DDB[(DynamoDB)]
+  SDK --> S3[(S3)]
+  Hono --> CW[CloudWatch logs]

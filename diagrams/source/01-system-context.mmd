@@ -1,0 +1,18 @@
+flowchart LR
+  Attendee[Attendee browser] -->|HTTPS| ALB[Application Load Balancer]
+  Organizer[Organizer browser] -->|HTTPS| ALB
+  subgraph Fleet["EC2 Auto Scaling Group · two Availability Zones"]
+    Web[TanStack Start · port 3000]
+    API[Hono API · port 4000]
+    Auth[Better Auth · organizer Google OAuth]
+    SDK[AWS SDK v3 · EC2 instance role]
+    Web --> API
+    API --> Auth
+    API --> SDK
+  end
+  ALB -->|Default route| Web
+  ALB -->|/api/*| API
+  SDK --> DB[(DynamoDB · EventlyData)]
+  SDK --> S3[(Private S3 bucket)]
+  Fleet --> CW[CloudWatch · metrics and logs]
+  Auth --> Google[Google OAuth]

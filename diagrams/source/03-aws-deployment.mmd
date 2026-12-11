@@ -1,0 +1,25 @@
+flowchart TB
+  Internet((Internet)) --> ALB["Internet-facing ALB\nHTTP 80 redirects to HTTPS 443"]
+  subgraph VPC["VPC · 10.20.0.0/16 · us-east-1"]
+    IGW[Internet Gateway]
+    subgraph AZA["Availability Zone A · public subnet 10.20.1.0/24"]
+      EC2A["EC2 A · t3a.small\nTanStack Start + Hono"]
+    end
+    subgraph AZB["Availability Zone B · public subnet 10.20.2.0/24"]
+      EC2B["EC2 B · t3a.small\nTanStack Start + Hono"]
+    end
+    ALB --- EC2A
+    ALB --- EC2B
+    GW["S3 and DynamoDB gateway VPC endpoints"]
+    EC2A --> GW
+    EC2B --> GW
+  end
+  GW --> S3[(S3)]
+  GW --> DDB[(DynamoDB)]
+  EC2A --> CW[CloudWatch]
+  EC2B --> CW
+  IGW --- ALB
+  IGW --- EC2A
+  IGW --- EC2B
+  Note["No NAT Gateway or RDS.\nEC2 application ports accept inbound traffic only from ALB-SG.\nNo inbound SSH."]
+  VPC --- Note

@@ -1,0 +1,14 @@
+flowchart LR
+  Source[1. Source\nTerraform files + app release]
+  Validate[2. Validate\nfmt · init · validate]
+  Plan[3. Plan\nReview account, region, cost and diff]
+  Approval{Explicit approval?}
+  Apply[4. Apply\nProvision approved resources]
+  Deploy[5. Deploy\nRelease to EC2 ASG]
+  Verify[6. Verify\nHealth · S3 · DynamoDB · scaling]
+  Cleanup[7. Cleanup\nRemove temporary resources]
+  Source --> Validate --> Plan --> Approval
+  Approval -->|Yes| Apply --> Deploy --> Verify --> Cleanup
+  Approval -->|No| Stop[Stop before mutation]
+  Plan -->|Changes needed| Source
+  Cleanup --> Retain[Retain required data and evidence]

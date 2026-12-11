@@ -1,0 +1,30 @@
+# Secrets and local state
+.env
+.env.*
+!.env.example
+*.pem
+*.tfstate
+*.tfstate.*
+*.tfvars
+.terraform/
+crash.log
+
+# Node / build
+node_modules/
+dist/
+.output/
+.vinxi/
+coverage/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Claude Code local settings
+.claude/settings.local.json
+.claude/worktrees/
+
+# Python
+__pycache__/

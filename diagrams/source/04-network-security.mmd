@@ -1,0 +1,14 @@
+flowchart LR
+  Internet[Public internet] -->|TCP 443; TCP 80 redirect| ALBSG[ALB security group]
+  ALBSG -->|Only ALB-SG source| EC2SG[EC2 security group]
+  EC2SG -->|TCP 3000| Web[TanStack Start]
+  EC2SG -->|TCP 4000| API[Hono API]
+  EC2SG --> Role[EC2 instance profile]
+  Role -->|TLS 443 · scoped IAM| AWS[AWS service endpoints]
+  AWS --> DDB[(DynamoDB)]
+  AWS --> S3[(S3)]
+  Role --> CW[CloudWatch Logs]
+  Role --> SSM[Systems Manager]
+  Admin[Administrator] -->|SSM Session Manager| SSM
+  Deny["Denied: public 3000/4000, public S3 objects,\nstatic AWS keys, inbound SSH"]
+  EC2SG --- Deny
