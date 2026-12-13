@@ -1,518 +1,114 @@
-@import "tailwindcss/theme.css" layer(theme);
-@import "tailwindcss/utilities.css" layer(utilities) source(none);
-@source "../node_modules/panelui-web/dist/components/range-meter";
+@import "tailwindcss";
+@source "../node_modules/panelui-web/dist";
+
+/* One token sheet: shadcn roles read by PanelUI, motion values from Arc. */
+:root {
+  color-scheme: light;
+  --background: #f8f7f5;
+  --foreground: #1f1d29;
+  --card: #fff;
+  --card-foreground: var(--foreground);
+  --popover: #fff;
+  --popover-foreground: var(--foreground);
+  --primary: #4b37ad;
+  --primary-foreground: #fff;
+  --secondary: #eeecf6;
+  --secondary-foreground: #2c2650;
+  --muted: #efedea;
+  --muted-foreground: #605c69;
+  --accent: #eeecf6;
+  --accent-foreground: #2c2650;
+  --destructive: #a12937;
+  --success: #17664e;
+  --warning: #855600;
+  --info: #2f55ad;
+  --border: #e5e2de;
+  --input: #d5d1cc;
+  --ring: var(--primary);
+  --radius: 0.75rem;
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 0.16s;
+  --duration-standard: 0.24s;
+  --duration-considered: 0.48s;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
-  --color-border: var(--border);
-  --color-success: var(--success);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
   --color-warning: var(--warning);
   --color-info: var(--info);
-}
-.capacity [data-tag] {
-  color: var(--accent-foreground);
-}
-.capacity {
-  margin-top: 1rem;
-}
-:root {
-  --foreground: #211f2b;
-  --background: #fbfaf8;
-  --surface: #fff;
-  --border: #e4e1df;
-  --border-strong: #bdbac3;
-  --text-secondary: #625e6c;
-  --accent: #5239b4;
-  --accent-foreground: white;
-  --success: #17664e;
-  --danger: #a12937;
-  --primary: var(--accent);
-  --primary-foreground: var(--accent-foreground);
-  --card: var(--surface);
-  --muted: var(--surface-muted);
-  --muted-foreground: var(--text-secondary);
-  --destructive: var(--danger);
-  --info: var(--accent);
-  --focus: var(--accent);
-  --ring: var(--focus);
-  --focus-outline: var(--focus);
-  --focus-outline-width: 3px;
-  --focus-outline-offset: 3px;
-  --font-body: "DM Sans Variable", system-ui, sans-serif;
-  --font-display: var(--font-body);
-  --radius-control: 12px;
-  --radius-panel: 20px;
-  --tint: color-mix(in srgb, var(--accent) 7%, var(--surface));
-}
-* {
-  box-sizing: border-box;
-}
-body {
-  margin: 0;
-  background: var(--background);
-  color: var(--foreground);
-  font: 1rem / 1.55 var(--font-body);
-  overflow-wrap: anywhere;
-  -webkit-font-smoothing: antialiased;
-}
-svg {
-  flex: none;
-}
-a {
-  color: inherit;
-  text-underline-offset: 0.22em;
-}
-.skip:not(:focus),
-.searchBox label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-header {
-  border-bottom: 1px solid var(--border);
-  background: var(--surface);
-}
-header nav,
-main {
-  width: min(1184px, 90%);
-  margin: auto;
-}
-header nav,
-header a,
-.brand,
-.back,
-.meta span,
-.filters,
-.discovery,
-.availabilityFilter,
-.ticketActions,
-:where(.confirmation) h1,
-h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.56rem;
-}
-header nav {
-  min-height: 76px;
-  gap: 1.7rem;
-}
-header a,
-.back {
-  text-decoration: none;
-  color: var(--text-secondary);
-  font-weight: 550;
-  font-size: 0.96rem;
-  min-height: 44px;
-}
-header a:hover,
-.back:where(:hover),
-header nav a:not(.brand)[aria-current] {
-  color: var(--accent);
-}
-button svg,
-header nav svg,
-.back svg,
-.meta svg {
-  height: 19px;
-  width: 19px;
-}
-.brand {
-  margin-right: auto;
-  font-size: 1.65rem;
-  font-weight: 750;
-  letter-spacing: -0.065em;
-  color: var(--foreground);
-}
-.brand svg {
-  width: 32px;
-  height: 32px;
-  transform: rotate(-16deg);
-  color: var(--accent);
-}
-main {
-  padding: clamp(1.8rem, 4vw, 4rem) 0 5rem;
-}
-h1,
-h2,
-h3,
-p {
-  margin: 0;
-}
-h1,
-h2,
-h3 {
-  font-weight: 640;
-  line-height: 1.14;
-  letter-spacing: -0.04em;
-}
-h1 {
-  font-size: clamp(2rem, 4.2vw, 3.2rem);
-  letter-spacing: -0.058em;
-}
-h2 {
-  font-size: 1.45rem;
-  justify-content: space-between;
-}
-p {
-  line-height: 1.65;
-}
-small,
-.meta {
-  color: var(--text-secondary);
-  font-size: 0.92rem;
-}
-[role="alert"] {
-  color: var(--danger);
-}
-button[class] {
-  min-height: 44px;
-  font-weight: 600;
-}
-input[class] {
-  font-size: 1rem;
-  min-height: 46px;
-}
-.discovery {
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  margin: 0 0 2.3rem;
-}
-.filters {
-  flex-wrap: wrap;
-  gap: 1.2rem;
-}
-.searchBox {
-  position: relative;
-  min-width: 0;
-  flex: 1;
-}
-.searchBox svg {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-secondary);
-  pointer-events: none;
-}
-.searchBox input[class] {
-  padding-left: 2.5rem;
-  min-width: 0;
-  width: 17rem;
-  max-width: 100%;
-  font-size: 0.94rem;
-}
-.availabilityFilter {
-  cursor: pointer;
-  min-height: 44px;
-  font-size: 0.94rem;
-  font-weight: 520;
-}
-.availabilityFilter input {
-  accent-color: var(--accent);
-  width: 17px;
-  height: 17px;
-  margin: 0;
-}
-.grid,
-.detail {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 2.8rem clamp(1.2rem, 2.3vw, 2rem);
-}
-.card {
-  text-decoration: none;
-  border-radius: var(--radius-panel);
-  min-width: 0;
-}
-.cover {
-  overflow: hidden;
-  border-radius: var(--radius-panel);
-}
-.banner {
-  display: block;
-  aspect-ratio: 20 / 11;
-  object-fit: cover;
-  width: 100%;
-  height: auto;
-  background: var(--surface-muted);
-}
-.info {
-  padding: 1.2rem 0.15rem 0;
-  display: grid;
-  gap: 0.83rem;
-  justify-items: start;
-}
-:where(.info) h2 {
-  width: 100%;
-  font-size: clamp(1.35rem, 2vw, 1.65rem);
-}
-.info :where(h2) svg {
-  color: var(--text-secondary);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: "DM Sans Variable", system-ui, sans-serif;
 }
 
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
-  .cover .banner {
-    transition: transform 0.32s var(--ease-standard);
+@layer base {
+  * {
+    border-color: var(--border);
   }
-  .card:hover .banner {
-    transform: scale(1.035);
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    overflow-wrap: anywhere;
+    -webkit-font-smoothing: antialiased;
   }
-}
-.meta {
-  display: grid;
-  gap: 0.47rem;
-  line-height: 1.45;
-}
-.meta span {
-  align-items: start;
-  min-width: 0;
-}
-.meta svg {
-  margin-top: 1px;
-  stroke-width: 1.65;
-}
-.available,
-.full,
-.state {
-  font-size: 0.83rem;
-  font-weight: 600;
-  letter-spacing: 0;
-  line-height: 1.4;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  white-space: nowrap;
-}
-.available {
-  color: var(--success);
-}
-.full {
-  color: var(--danger);
-}
-.available::before,
-.full::before,
-.state::before {
-  content: "";
-  background: currentColor;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-}
-.empty {
-  display: grid;
-  gap: 1rem;
-  justify-items: center;
-  text-align: center;
-  padding: 4rem 1rem;
-  color: var(--text-secondary);
-}
-.empty h2 {
-  font-size: 1.2rem;
-}
-.back {
-  width: fit-content;
-  margin-bottom: 1.4rem;
-}
-.detail {
-  grid-template-columns: minmax(0, 1.52fr) minmax(350px, 1fr);
-  gap: clamp(2rem, 5vw, 5rem);
-  align-items: start;
-}
-.detail .banner {
-  border-radius: var(--radius-panel);
-}
-.detail h1 {
-  margin: 1.75rem 0 1.2rem;
-}
-.detail .meta {
-  font-size: 1rem;
-}
-.description {
-  white-space: pre-line;
-  margin-top: 1.6rem;
-  border-top: 1px solid var(--border);
-  padding-top: 1.4rem;
-  max-width: 68ch;
-}
-aside,
-.ticket,
-.access {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-panel);
-  min-width: 0;
-}
-aside {
-  padding: clamp(1.2rem, 2.5vw, 2.2rem);
-}
-.detail :where(aside) h2 {
-  flex-wrap: wrap;
-}
-form {
-  display: grid;
-  gap: 1.15rem;
-  margin-top: 1.5rem;
-}
-form small {
-  font-size: 0.87rem;
-}
-aside > p[role="alert"] {
-  margin-top: 1.2rem;
-}
-.confirmation {
-  max-width: 620px;
-  margin: 0 auto;
-  text-align: center;
-}
-.confirmation h1 {
-  font-size: clamp(1.8rem, 4vw, 2.6rem);
-  justify-content: center;
-}
-.confirmation h1 svg {
-  width: 34px;
-  height: 34px;
-  color: var(--success);
-}
-.confirmation p {
-  margin: 0.5rem auto 1.65rem;
-  color: var(--text-secondary);
-}
-.ticket {
-  display: grid;
-  overflow: hidden;
-}
-.ticketDetails {
-  padding: 1.6rem;
-  background: var(--tint);
-}
-.ticket h2,
-.ticket .meta span,
-.ticketActions {
-  justify-content: center;
-}
-.ticket h2 {
-  margin: 0 0 0.85rem;
-  font-size: 1.65rem;
-}
-.ticketStub {
-  border-top: 2px dashed var(--border-strong);
-  padding: 0.4rem 0.75rem 1.6rem;
-}
-.ticket code {
-  display: block;
-  letter-spacing: 0.025em;
-  font: 600 clamp(0.82rem, 3.8vw, 1.15rem) monospace;
-}
-.ticketActions {
-  flex-wrap: wrap;
-  margin: 1.6rem auto 1.2rem;
-}
-.card:hover h2,
-.card:hover h2 svg {
-  color: var(--accent);
-}
-@media (max-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  h1 {
+    font-size: clamp(1.9rem, 4vw, 2.75rem);
+    font-weight: 650;
+    letter-spacing: -0.04em;
+    line-height: 1.1;
   }
-  .discovery {
-    align-items: start;
-    flex-direction: column;
-  }
-  .filters {
-    width: 100%;
-  }
-  .searchBox input[class] {
-    width: 100%;
+  h2 {
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
   }
 }
-@media (max-width: 780px) {
-  .detail {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .detail .banner {
-    max-height: 34vh;
-  }
-  .filters {
-    gap: 0.65rem;
-  }
-  header nav {
-    gap: 1rem;
-    min-height: 66px;
-  }
-  .back {
-    margin-bottom: 1rem;
-  }
-  .discovery {
-    gap: 1.1rem;
-    margin-bottom: 1.4rem;
+
+/* Arc: one entrance per page, transform and opacity only. */
+.enter {
+  animation: enter var(--duration-considered) var(--ease-enter) both;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
   }
 }
-@media (max-width: 620px) {
-  .grid {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 2.1rem;
-  }
-  .brand {
-    font-size: 1.36rem;
-    gap: 0.35rem;
-  }
-  header a:not(.brand) svg {
-    display: none;
-  }
-  header a {
-    font-size: 0.91rem;
-  }
-  .meta {
-    font-size: 0.91rem;
-  }
-  .filters {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.3rem;
-  }
-  .ticketActions {
-    display: grid;
-  }
-  .info {
-    gap: 0.65rem;
-    padding-top: 1rem;
-  }
-  .ticketDetails {
-    padding: 1.2rem 0.8rem;
-  }
-}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     scroll-behavior: auto;
     animation-duration: 0.01ms;
+    animation-delay: 0ms;
     transition-duration: 0.01ms;
   }
 }
+
 @media print {
-  header,
-  .back,
-  .ticketActions,
-  .confirmation small,
-  .skip,
-  .confirmation p {
-    display: none;
-  }
   body {
     background: white;
   }
-  .ticket {
-    break-inside: avoid;
-    margin-top: 1cm;
+  .enter {
+    animation: none;
   }
 }

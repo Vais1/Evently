@@ -103,8 +103,8 @@ This plan is the delivery order for the application and AWS proof. The agent sho
 ## Milestone 6 — UI and quality hardening
 
 **Work**
-- Apply UI Arc as primary foundation.
-- Add only selected Panel UI Web components where they materially help.
+- Build the UI from Panel UI Web components.
+- Follow UI Arc's motion rules for any animation.
 - Use Tabler Icons.
 - Unify tokens and styling.
 - Complete responsive, keyboard and accessibility states.

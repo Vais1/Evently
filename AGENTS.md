@@ -58,7 +58,7 @@ Use Node 24 LTS, pnpm 10.18.0 and PowerShell 7 on Windows. Run from the reposito
 - AWS SDK for JavaScript v3; no SQL ORM.
 - Amazon S3.
 - Better Auth, stateless Google OAuth for organizers.
-- UI Arc primary, Panel UI Web selective, Tabler Icons.
+- Panel UI Web components (`panelui-web`), UI Arc motion rules, Tabler Icons.
 - EC2, Application Load Balancer, EC2 Auto Scaling Group, two AZs.
 - Terraform, IAM instance profile, Security Groups, CloudWatch.
 
@@ -116,10 +116,10 @@ Payments, refunds, paid ticket tiers, seat selection, notifications, attendee ac
 
 ## 8. UI rules
 
-- UI Arc is the primary component foundation.
-- Panel UI Web is selective, not a second default component system. Do not use `panelui-native`.
+- Panel UI Web is the component and design system (owner decision, 14 December 2026). Do not use `panelui-native`.
+- Motion follows UI Arc's motion rules and tokens. UI Arc components are no longer used.
 - Tabler is the icon set.
-- Use one semantic token system. Verify current installation requirements: Panel UI Web uses Tailwind CSS 4 and shadcn theme tokens; Arc UI components are copied into the project and include CSS Modules.
+- Use one semantic token sheet (`apps/web/src/style.css`): shadcn roles for Panel UI Web on Tailwind CSS 4, plus Arc's motion values.
 - Use actual documented props and APIs. Do not invent component names or variants.
 - Design loading, empty, error, success, permission-denied and pending states.
 - Provide visible focus, keyboard operation, accessible labels, reduced-motion support and responsive layouts.

@@ -1,5 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { Input, Button } from "@evently/ui";
+import { Badge } from "panelui-web/badge";
+import { Button } from "panelui-web/button";
+import { Chip } from "panelui-web/chip";
+import { Field } from "panelui-web/field";
+import { Frame } from "panelui-web/frame";
+import { Input } from "panelui-web/input";
+import { Notice, TextField } from "./ui";
 import type { Admission, Attendee, ManagedEvent } from "@evently/shared";
 import { Link } from "@tanstack/react-router";
 import IconRefresh from "@tabler/icons-react/icons/IconRefresh";
@@ -31,77 +37,91 @@ export function BannerForm({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   return (
-    <aside>
-      <h2>Event banner</h2>
-      {preview || item.bannerUrl ? (
-        <img
-          alt={preview ? "Banner preview" : "Current event banner"}
-          className="banner"
-          src={preview || item.bannerUrl}
-        />
-      ) : (
-        <div className="placeholder">
-          <IconPhoto size={38} aria-hidden />
-          Add an event image
-        </div>
-      )}
-      <form
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!file || busy) return;
-          const form = e.currentTarget;
-          setBusy(true);
-          setError("");
-          setMessage("");
-          try {
-            saved(
-              await request<ManagedEvent>(
-                `events/${item.eventId}/banner`,
-                file,
-                "POST",
-                item.version,
-              ),
-            );
-            form.reset();
-            setFile(undefined);
-            setMessage("Banner saved.");
-          } catch (err) {
-            setError(failure(err));
-          } finally {
-            setBusy(false);
-          }
-        }}
-      >
-        <label>
-          JPEG or PNG, up to 5 MiB
-          <input
-            name="banner"
-            type="file"
-            required
-            disabled={busy}
-            accept="image/jpeg,image/png"
-            onChange={(e) => {
-              const next = e.target.files?.[0];
-              setMessage("");
+    <aside className="min-w-0">
+      <Frame variant="band">
+        <Frame.Header>
+          <Frame.Title as="h2">Event banner</Frame.Title>
+        </Frame.Header>
+        <Frame.Panel className="grid gap-4 p-5">
+          {preview || item.bannerUrl ? (
+            <img
+              alt={preview ? "Banner preview" : "Current event banner"}
+              className="aspect-[20/11] w-full rounded-lg bg-muted object-cover"
+              src={preview || item.bannerUrl}
+            />
+          ) : (
+            <div className="grid aspect-[20/11] place-content-center justify-items-center gap-2 rounded-lg border border-dashed bg-accent text-sm text-primary">
+              <IconPhoto size={36} aria-hidden />
+              Add an event image
+            </div>
+          )}
+          <form
+            className="grid min-w-0 gap-3"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!file || busy) return;
+              const form = e.currentTarget;
+              setBusy(true);
               setError("");
-              if (
-                next &&
-                (next.size > 5242880 || !["image/png", "image/jpeg"].includes(next.type))
-              ) {
-                setError("Choose a JPEG or PNG up to 5 MiB.");
+              setMessage("");
+              try {
+                saved(
+                  await request<ManagedEvent>(
+                    `events/${item.eventId}/banner`,
+                    file,
+                    "POST",
+                    item.version,
+                  ),
+                );
+                form.reset();
                 setFile(undefined);
-                return;
+                setMessage("Banner saved.");
+              } catch (err) {
+                setError(failure(err));
+              } finally {
+                setBusy(false);
               }
-              setFile(next);
             }}
-          />
-        </label>
-        <Button type="submit" variant="secondary" loading={busy} disabled={!file}>
-          Upload banner
-        </Button>
-        {error && <p role="alert">{error}</p>}
-        <span role="status">{message}</span>
-      </form>
+          >
+            <label className="grid min-w-0 gap-2 text-sm text-muted-foreground">
+              JPEG or PNG, up to 5 MiB
+              <input
+                className="w-full min-w-0 text-sm file:mr-3 file:h-9 file:cursor-pointer file:rounded-lg file:border file:border-input file:bg-background file:px-3 file:font-medium file:text-foreground"
+                name="banner"
+                type="file"
+                required
+                disabled={busy}
+                accept="image/jpeg,image/png"
+                onChange={(e) => {
+                  const next = e.target.files?.[0];
+                  setMessage("");
+                  setError("");
+                  if (
+                    next &&
+                    (next.size > 5242880 || !["image/png", "image/jpeg"].includes(next.type))
+                  ) {
+                    setError("Choose a JPEG or PNG up to 5 MiB.");
+                    setFile(undefined);
+                    return;
+                  }
+                  setFile(next);
+                }}
+              />
+            </label>
+            <Button type="submit" size="lg" variant="outline" loading={busy} disabled={!file}>
+              Upload banner
+            </Button>
+            {error && <Notice tone="destructive">{error}</Notice>}
+            <div role="status">
+              {message && (
+                <Notice tone="success" role="none">
+                  {message}
+                </Notice>
+              )}
+            </div>
+          </form>
+        </Frame.Panel>
+      </Frame>
     </aside>
   );
 }
@@ -238,13 +258,13 @@ export function Attendance({
   );
 
   return (
-    <section className="tool">
-      <div className="line">
-        <h2>{entry ? "Check in a guest" : "Guest list"}</h2>
+    <section className="grid gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-xl">{entry ? "Check in a guest" : "Guest list"}</h2>
         {!entry && (
-          <div className="actions">
+          <div className="flex flex-wrap gap-3">
             <Button
-              variant="secondary"
+              variant="outline"
               loading={working === "refresh"}
               disabled={busy || (!rows && !error)}
               onClick={async () => {
@@ -302,151 +322,187 @@ export function Attendance({
           </div>
         )}
       </div>
-      {message && (
-        <p className="result" role="status">
-          {message}
-        </p>
-      )}
-      {error && <p role="alert">{error}</p>}
+      {message && <Notice tone="success">{message}</Notice>}
+      {error && <Notice tone="destructive">{error}</Notice>}
       {entry ? (
-        <div className="entry">
-          <div className="scanner">
-            {!camera && (
-              <>
-                <IconQrcode size={64} stroke={1.45} aria-hidden />
-                <p>Allow camera access to scan a QR ticket.</p>
-              </>
-            )}
-            {camera && <video muted playsInline ref={video} aria-label="QR scanner" />}
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => {
-                setError("");
-                setMessage("");
-                setCamera(!camera);
-              }}
-            >
-              <IconScan aria-hidden />
-              {camera ? "Stop camera" : "Start camera"}
-            </Button>
-          </div>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void check({ ticketCode: code });
-            }}
-          >
-            <Input
-              label="Ticket code"
-              ref={field}
-              value={code}
-              disabled={busy}
-              required
-              autoComplete="off"
-              spellCheck={false}
-              onChange={(e) => setCode(e.target.value)}
-              description="26 characters from the ticket"
-            />
-            <Button type="submit" size="lg" loading={busy}>
-              Check in
-            </Button>
-            <small>
-              Lost ticket?{" "}
-              <Link to="/organizer" search={{ event: item.eventId, view: "guests" }}>
-                Find the guest
-              </Link>{" "}
-              and verify their identity.
-            </small>
-          </form>
+        <div className="grid items-start gap-5 md:grid-cols-2">
+          <Frame variant="band">
+            <Frame.Panel className="grid min-h-48 place-content-center justify-items-center gap-4 bg-accent p-5 text-center text-primary md:min-h-72">
+              {!camera && (
+                <>
+                  <IconQrcode size={56} stroke={1.45} aria-hidden />
+                  <p className="text-muted-foreground">Allow camera access to scan a QR ticket.</p>
+                </>
+              )}
+              {camera && (
+                <video
+                  muted
+                  playsInline
+                  ref={video}
+                  aria-label="QR scanner"
+                  className="max-h-[43vh] w-full rounded-lg"
+                />
+              )}
+              <Button
+                variant="outline"
+                size="lg"
+                disabled={busy}
+                onClick={() => {
+                  setError("");
+                  setMessage("");
+                  setCamera(!camera);
+                }}
+              >
+                <IconScan aria-hidden />
+                {camera ? "Stop camera" : "Start camera"}
+              </Button>
+            </Frame.Panel>
+          </Frame>
+          <Frame variant="band">
+            <Frame.Panel className="p-5">
+              <form
+                className="grid gap-4"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void check({ ticketCode: code });
+                }}
+              >
+                <TextField
+                  label="Ticket code"
+                  ref={field}
+                  className="font-mono uppercase"
+                  value={code}
+                  disabled={busy}
+                  required
+                  autoComplete="off"
+                  spellCheck={false}
+                  onChange={(e) => setCode(e.target.value)}
+                  description="26 characters from the ticket"
+                />
+                <Button type="submit" size="lg" loading={busy}>
+                  Check in
+                </Button>
+                <p className="text-sm text-muted-foreground">
+                  Lost ticket?{" "}
+                  <Link
+                    to="/organizer"
+                    search={{ event: item.eventId, view: "guests" }}
+                    className="underline underline-offset-4"
+                  >
+                    Find the guest
+                  </Link>{" "}
+                  and verify their identity.
+                </p>
+              </form>
+            </Frame.Panel>
+          </Frame>
         </div>
       ) : (
         <>
-          <div className="line guestFilters">
-            <Input
-              label="Find a guest"
-              type="search"
-              placeholder="Name or email"
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
-            <fieldset className="switcher" aria-label="Attendance filter">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <Field className="max-w-sm">
+              <Field.Label>Find a guest</Field.Label>
+              <Input
+                size="lg"
+                type="search"
+                placeholder="Name or email"
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </Field>
+            <Chip.Group
+              multiple={false}
+              value={[attendance]}
+              onValueChange={(next) => next[0] && setAttendance(String(next[0]))}
+              aria-label="Attendance filter"
+            >
               {["All", "Waiting", "Checked in"].map((option) => (
-                <button
-                  type="button"
-                  key={option}
-                  aria-pressed={attendance === option}
-                  onClick={() => setAttendance(option)}
-                >
+                <Chip key={option} value={option} size="lg">
                   {option}
-                </button>
+                </Chip>
               ))}
-            </fieldset>
+            </Chip.Group>
           </div>
           {rows && rows.length > 0 && (
-            <small role="status">
+            <p role="status" className="text-sm text-muted-foreground">
               {matches?.length} of {rows.length} attendees · Export includes all attendees
-            </small>
+            </p>
           )}
-          {!rows && !error && <p role="status">Loading attendees…</p>}
+          {!rows && !error && (
+            <p role="status" className="text-muted-foreground">
+              Loading attendees…
+            </p>
+          )}
           {matches?.length === 0 && (
-            <p>
+            <p className="text-muted-foreground">
               {rows?.length
                 ? "No matching attendees."
                 : "No registrations yet. New registrations may take a moment to appear."}
             </p>
           )}
-          <ul className="people">
-            {matches?.map((row) => (
-              <li key={row.registrationId}>
-                <div>
-                  <strong>{row.attendeeName}</strong>
-                  <br />
-                  {row.email}
-                  <br />
-                  <small>
-                    Registered{" "}
-                    {new Date(row.registeredAt).toLocaleString("en-GB", {
-                      timeZone: "Asia/Kuala_Lumpur",
-                      dateStyle: "medium",
-                      timeStyle: "short",
-                    })}{" "}
-                    MYT
-                  </small>
-                </div>
-                {row.status === "CHECKED_IN" ? (
-                  <span className="available">
-                    Checked in{" "}
-                    {row.checkedInAt &&
-                      new Date(row.checkedInAt).toLocaleTimeString("en-GB", {
-                        timeZone: "Asia/Kuala_Lumpur",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                  </span>
-                ) : (
-                  <Button
-                    variant="secondary"
-                    disabled={busy}
-                    onClick={() => {
-                      if (
-                        confirm(
-                          "Have you verified the identity of " +
-                            row.attendeeName +
-                            " (" +
-                            row.email +
-                            ")? Check them in without a ticket?",
-                        )
-                      )
-                        void check({ registrationId: row.registrationId });
-                    }}
-                  >
-                    Verify and check in
-                  </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+          {!!matches?.length && (
+            <Frame>
+              <Frame.Header>
+                <Frame.Title>Attendees</Frame.Title>
+              </Frame.Header>
+              <Frame.Panel>
+                <ul className="divide-y">
+                  {matches.map((row) => (
+                    <li
+                      key={row.registrationId}
+                      className="flex flex-wrap items-center justify-between gap-3 p-4"
+                    >
+                      <div className="min-w-0 text-sm text-muted-foreground">
+                        <strong className="block text-base font-medium text-foreground">
+                          {row.attendeeName}
+                        </strong>
+                        <span className="block">{row.email}</span>
+                        <small>
+                          Registered{" "}
+                          {new Date(row.registeredAt).toLocaleString("en-GB", {
+                            timeZone: "Asia/Kuala_Lumpur",
+                            dateStyle: "medium",
+                            timeStyle: "short",
+                          })}{" "}
+                          MYT
+                        </small>
+                      </div>
+                      {row.status === "CHECKED_IN" ? (
+                        <Badge variant="success" dot>
+                          Checked in{" "}
+                          {row.checkedInAt &&
+                            new Date(row.checkedInAt).toLocaleTimeString("en-GB", {
+                              timeZone: "Asia/Kuala_Lumpur",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                        </Badge>
+                      ) : (
+                        <Button
+                          variant="outline"
+                          disabled={busy}
+                          onClick={() => {
+                            if (
+                              confirm(
+                                "Have you verified the identity of " +
+                                  row.attendeeName +
+                                  " (" +
+                                  row.email +
+                                  ")? Check them in without a ticket?",
+                              )
+                            )
+                              void check({ registrationId: row.registrationId });
+                          }}
+                        >
+                          Verify and check in
+                        </Button>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </Frame.Panel>
+            </Frame>
+          )}
         </>
       )}
     </section>

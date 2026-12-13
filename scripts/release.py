@@ -85,7 +85,7 @@ if parser.parse_args().verify_only:
 
 with TemporaryDirectory(prefix="evently-") as tmp:
     base = Path(tmp).resolve()
-    for name in ["", "apps/api", "apps/web", "packages/shared", "packages/ui"]:
+    for name in ["", "apps/api", "apps/web", "packages/shared"]:
         (base / name).mkdir(parents=True, exist_ok=True)
         shutil.copy(root / name / "package.json", base / name)
     shutil.copy(root / "pnpm-lock.yaml", base)

@@ -2,21 +2,17 @@
 
 ## Library roles
 
-### UI Arc — primary foundation
-
-Official docs: https://uiarc.dev/docs/introduction
-
-Use UI Arc as the default component foundation. Its React components are copied into the repository as source and use CSS Modules. Read the component page, source, API, keyboard behaviour, accessibility and motion notes before installation.
-
-Use its shared foundation tokens as the starting point for color, radius, typography and motion. Do not treat every component in the catalogue as required.
-
-### Panel UI Web — selective specialist components
+### Panel UI Web: components and design
 
 Official docs: https://panelui.dev/docs/web
 
-Use Panel UI Web for the read-only RangeMeter on event details and selectively for data-rich organizer views. Its Tailwind 4 utilities scan only the meter package. The shadcn roles inherit Arc tokens without a second reset. It is built on shadcn and requires Tailwind CSS 4 plus shadcn theme tokens. It is distinct from `panelui-native`.
+Every control, field, panel, badge and notice comes from the `panelui-web` npm package. Panels are framed (`Frame`): a muted band with a title around a bordered card. It needs Tailwind CSS 4 and shadcn theme tokens. It is distinct from `panelui-native`. This replaced the earlier UI Arc component layer on 14 December 2026 at the project owner's request.
 
-Do not introduce Panel UI for ordinary buttons, forms, menus or dialogs that are already handled by UI Arc.
+### UI Arc: motion only
+
+Official docs: https://uiarc.dev/docs/introduction
+
+Animate transform and opacity only, one entrance per page, presses at 0.97, hover colour changes in 0.16s, and always honour reduced motion. The easing and duration values live in `apps/web/src/style.css`.
 
 ### Tabler Icons
 
@@ -27,7 +23,7 @@ Use Tabler consistently for interface icons. Prefer clear labels alongside icons
 ## Shared styling rules
 
 - Establish one semantic token source for background, foreground, surface, border, muted text, primary action, success, warning, danger and focus.
-- Map the same tokens into Arc's CSS Modules and the Tailwind/shadcn variables required by Panel UI.
+- Define tokens once as the shadcn variables Panel UI reads.
 - Keep global CSS limited to resets, typography, tokens and required library setup.
 - Avoid competing global resets, duplicate radius scales or two different button systems.
 - Inspect the actual copied source before modifying component internals.
@@ -58,4 +54,4 @@ Use Tabler consistently for interface icons. Prefer clear labels alongside icons
 
 ## Installation caution
 
-Panel UI Web currently documents Tailwind CSS 4 and shadcn theme-token requirements. UI Arc's copied source and CSS Modules are a separate styling approach. Test the combined setup in a small vertical slice before adding many components. Keep one token system and avoid overlapping component responsibilities.
+`style.css` must keep the `@source` line for `panelui-web/dist`, or its utility classes are not generated. Read a component's own documentation before using a prop.

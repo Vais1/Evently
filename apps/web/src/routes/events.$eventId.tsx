@@ -1,11 +1,13 @@
 import { RangeMeter } from "panelui-web/range-meter";
+import { Button, buttonVariants } from "panelui-web/button";
+import { Frame } from "panelui-web/frame";
+import { Notice, TextField } from "../ui";
 import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
 import IconArrowLeft from "@tabler/icons-react/icons/IconArrowLeft";
 import IconDownload from "@tabler/icons-react/icons/IconDownload";
 import IconPrinter from "@tabler/icons-react/icons/IconPrinter";
 import IconCircleCheck from "@tabler/icons-react/icons/IconCircleCheck";
 import { validate, type PublicEvent, type Ticket, type ApiError } from "@evently/shared";
-import { Button, Input } from "@evently/ui";
 import { useState, useRef, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Availability, Banner, Metadata, Pending, read, Failure, eventTime } from "../events";
@@ -20,7 +22,10 @@ function Details() {
   const event = Route.useLoaderData();
   return (
     <>
-      <Link className="back" to="/">
+      <Link
+        className={buttonVariants({ variant: "ghost", className: "-ml-3 mb-5 print:hidden" })}
+        to="/"
+      >
         <IconArrowLeft aria-hidden />
         All events
       </Link>
@@ -44,114 +49,128 @@ function Registration({ event }: { event: PublicEvent }) {
   useBlocker({ shouldBlockFn: () => locked.current, enableBeforeUnload: () => locked.current });
   if (ticket) return <Confirmation ticket={ticket} />;
   return (
-    <div className="detail">
-      <section>
-        <Banner event={event} />
-        <h1>{event.title}</h1>
+    <div className="enter grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(22rem,1fr)] lg:gap-12">
+      <section className="min-w-0">
+        <Banner event={event} className="rounded-2xl max-lg:max-h-[34vh]" />
+        <h1 className="mt-6 mb-4">{event.title}</h1>
         <Metadata event={event} />
-        <p className="description">{event.description}</p>
+        <p className="mt-6 max-w-[68ch] border-t pt-5 leading-relaxed whitespace-pre-line">
+          {event.description}
+        </p>
       </section>
-      <aside>
-        <h2>Registration{!closed && <Availability event={event} />}</h2>
-        {!closed && (
-          <div className="capacity">
-            <RangeMeter
-              min={0}
-              max={event.capacity}
-              value={event.capacity - event.registeredCount}
-              label="Spots remaining"
-              valueText={`${event.capacity - event.registeredCount} of ${event.capacity}`}
-              color={event.capacity === event.registeredCount ? "destructive" : "success"}
-            />
-            <RangeMeter.Scale start="Full" end={`${event.capacity} spots`} />
-          </div>
-        )}
-        {event.registeredCount < event.capacity && !closed && (
-          <form
-            aria-busy={pending}
-            noValidate
-            method="post"
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (locked.current) return;
-              setMessage("");
-              const data = new FormData(e.currentTarget);
-              const guest = { name: String(data.get("name")), email: String(data.get("email")) };
-              const issues = validate(guest);
-              setErrors(issues);
-              if (issues.name || issues.email) {
-                document.getElementById(issues.name ? "name" : "email")?.focus();
-                return;
-              }
-              locked.current = true;
-              setPending(true);
-              try {
-                const res = await fetch(
-                  `/api/events/${encodeURIComponent(event.eventId)}/registrations`,
-                  {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(guest),
-                    signal: AbortSignal.timeout(15000),
-                  },
-                );
-                if (res.status === 201) {
-                  setTicket(await res.json());
-                  return;
-                }
-                const { error } = (await res.json()) as ApiError;
-                if (error.code === "DUPLICATE_EMAIL") {
-                  setErrors({ email: error.message });
-                  document.getElementById("email")?.focus();
-                } else {
-                  setMessage(error.message);
-                  setClosed(["EVENT_FULL", "EVENT_CLOSED"].includes(error.code));
-                }
-              } catch {
-                setMessage(
-                  "We could not confirm registration. Try again or contact the organizer if your email is already registered.",
-                );
-              } finally {
-                locked.current = false;
-                setPending(false);
-              }
-            }}
-          >
-            <Input
-              id="name"
-              label="Full name"
-              name="name"
-              autoComplete="name"
-              required
-              disabled={!ready}
-              readOnly={pending}
-              onChange={() => setErrors((old) => ({ ...old, name: undefined }))}
-              error={errors.name}
-            />
-            <Input
-              id="email"
-              label="Email address"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              disabled={!ready}
-              readOnly={pending}
-              onChange={() => setErrors((old) => ({ ...old, email: undefined }))}
-              error={errors.email}
-            />
-            <small>Your ticket appears once. Save it after registering.</small>
-            <Button
-              type="submit"
-              size="lg"
-              loading={!ready || pending}
-              disabled={!ready || pending}
-            >
-              {pending ? "Registering…" : "Register"}
-            </Button>
-          </form>
-        )}
-        {message && <p role="alert">{message}</p>}
+      <aside className="min-w-0">
+        <Frame variant="band">
+          <Frame.Header className="flex-wrap">
+            <Frame.Title as="h2">Registration</Frame.Title>
+            {!closed && (
+              <Frame.Action>
+                <Availability event={event} />
+              </Frame.Action>
+            )}
+          </Frame.Header>
+          <Frame.Panel className="grid gap-5 p-5">
+            {!closed && (
+              <div>
+                <RangeMeter
+                  min={0}
+                  max={event.capacity}
+                  value={event.capacity - event.registeredCount}
+                  label="Spots remaining"
+                  valueText={`${event.capacity - event.registeredCount} of ${event.capacity}`}
+                  color={event.capacity === event.registeredCount ? "destructive" : "success"}
+                />
+                <RangeMeter.Scale start="Full" end={`${event.capacity} spots`} />
+              </div>
+            )}
+            {event.registeredCount < event.capacity && !closed && (
+              <form
+                className="grid gap-4"
+                aria-busy={pending}
+                noValidate
+                method="post"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (locked.current) return;
+                  setMessage("");
+                  const data = new FormData(e.currentTarget);
+                  const guest = {
+                    name: String(data.get("name")),
+                    email: String(data.get("email")),
+                  };
+                  const issues = validate(guest);
+                  setErrors(issues);
+                  if (issues.name || issues.email) {
+                    document.getElementById(issues.name ? "name" : "email")?.focus();
+                    return;
+                  }
+                  locked.current = true;
+                  setPending(true);
+                  try {
+                    const res = await fetch(
+                      `/api/events/${encodeURIComponent(event.eventId)}/registrations`,
+                      {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(guest),
+                        signal: AbortSignal.timeout(15000),
+                      },
+                    );
+                    if (res.status === 201) {
+                      setTicket(await res.json());
+                      return;
+                    }
+                    const { error } = (await res.json()) as ApiError;
+                    if (error.code === "DUPLICATE_EMAIL") {
+                      setErrors({ email: error.message });
+                      document.getElementById("email")?.focus();
+                    } else {
+                      setMessage(error.message);
+                      setClosed(["EVENT_FULL", "EVENT_CLOSED"].includes(error.code));
+                    }
+                  } catch {
+                    setMessage(
+                      "We could not confirm registration. Try again or contact the organizer if your email is already registered.",
+                    );
+                  } finally {
+                    locked.current = false;
+                    setPending(false);
+                  }
+                }}
+              >
+                <TextField
+                  id="name"
+                  label="Full name"
+                  name="name"
+                  autoComplete="name"
+                  required
+                  disabled={!ready}
+                  readOnly={pending}
+                  onChange={() => setErrors((old) => ({ ...old, name: undefined }))}
+                  error={errors.name}
+                />
+                <TextField
+                  id="email"
+                  label="Email address"
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  required
+                  disabled={!ready}
+                  readOnly={pending}
+                  onChange={() => setErrors((old) => ({ ...old, email: undefined }))}
+                  error={errors.email}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Your ticket appears once. Save it after registering.
+                </p>
+                <Button type="submit" size="lg" loading={pending} disabled={!ready}>
+                  {pending ? "Registering…" : "Register"}
+                </Button>
+              </form>
+            )}
+            {message && <Notice tone="destructive">{message}</Notice>}
+          </Frame.Panel>
+        </Frame>
       </aside>
     </div>
   );
@@ -183,7 +202,7 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
       ctx.fillStyle = "#fff";
       ctx.fillRect(0, 0, 960, 1190);
       ctx.textAlign = "center";
-      ctx.fillStyle = "#5140b9";
+      ctx.fillStyle = "#4b37ad";
       ctx.font = "bold 40px sans-serif";
       ctx.fillText("Evently", 480, 90);
       ctx.fillStyle = "#19172a";
@@ -207,42 +226,55 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
     }
   }
   return (
-    <section className="confirmation">
-      <h1 ref={heading} tabIndex={-1}>
-        <IconCircleCheck aria-hidden />
+    <section className="enter mx-auto grid max-w-xl gap-5 text-center">
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="flex items-center justify-center gap-3 outline-none"
+      >
+        <IconCircleCheck aria-hidden className="size-9 text-success" />
         You’re registered
       </h1>
-      <p>Save your ticket now. Show the QR or code at entry.</p>
-      <div className="ticket">
-        <div className="ticketDetails">
-          <h2>{ticket.event.title}</h2>
-          <Metadata event={ticket.event} />
-        </div>
-        <div ref={qr} className="ticketStub">
-          <QRCodeSVG
-            title="Entry QR code"
-            value={ticket.qrPayload}
-            size={208}
-            marginSize={4}
-            level="M"
-          />
-          <code>{ticket.ticketCode}</code>
-        </div>
-      </div>
-      <div className="ticketActions">
+      <p className="text-muted-foreground print:hidden">
+        Save your ticket now. Show the QR or code at entry.
+      </p>
+      <Frame variant="band" className="break-inside-avoid">
+        <Frame.Panel className="overflow-hidden">
+          <div className="grid justify-items-center gap-3 bg-accent p-6">
+            <h2 className="text-2xl">{ticket.event.title}</h2>
+            <Metadata event={ticket.event} />
+          </div>
+          <div
+            ref={qr}
+            className="grid justify-items-center gap-1 border-t-2 border-dashed px-3 pt-2 pb-6"
+          >
+            <QRCodeSVG
+              title="Entry QR code"
+              value={ticket.qrPayload}
+              size={208}
+              marginSize={4}
+              level="M"
+            />
+            <code className="font-mono text-[clamp(0.82rem,3.8vw,1.15rem)] font-semibold tracking-wide">
+              {ticket.ticketCode}
+            </code>
+          </div>
+        </Frame.Panel>
+      </Frame>
+      <div className="flex flex-col justify-center gap-3 sm:flex-row print:hidden">
         <Button size="lg" loading={saving} onClick={download}>
           <IconDownload aria-hidden />
           Save ticket
         </Button>
-        <Button size="lg" variant="secondary" onClick={() => window.print()}>
+        <Button size="lg" variant="outline" onClick={() => window.print()}>
           <IconPrinter aria-hidden />
           Print or save as PDF
         </Button>
       </div>
-      <small role="status">
+      <p role="status" className="text-sm text-muted-foreground print:hidden">
         {notice ||
           "Leaving clears this ticket. If you lose it, ask the organizer to verify your name and email at entry."}
-      </small>
+      </p>
     </section>
   );
 }

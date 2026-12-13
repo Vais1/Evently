@@ -9,7 +9,6 @@
   },
   "dependencies": {
     "@evently/shared": "workspace:*",
-    "@evently/ui": "workspace:*",
     "@hono/node-server": "2.1.11",
     "@tanstack/react-router": "1.171.0",
     "better-auth": "^1.7.30",

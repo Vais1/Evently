@@ -1,7 +1,13 @@
 import { Attendance, BannerForm } from "../attendance";
 import { createFileRoute, Link, useNavigate, useBlocker } from "@tanstack/react-router";
 import { useEffect, useState, useRef } from "react";
-import { Button, Input } from "@evently/ui";
+import { Badge } from "panelui-web/badge";
+import { Button, buttonVariants } from "panelui-web/button";
+import { Chip } from "panelui-web/chip";
+import { Field } from "panelui-web/field";
+import { Frame } from "panelui-web/frame";
+import { Textarea } from "panelui-web/textarea";
+import { Notice, TextField } from "../ui";
 import type { ManagedEvent } from "@evently/shared";
 import IconExternalLink from "@tabler/icons-react/icons/IconExternalLink";
 import IconScan from "@tabler/icons-react/icons/IconScan";
@@ -11,7 +17,6 @@ import IconPlus from "@tabler/icons-react/icons/IconPlus";
 import IconArrowLeft from "@tabler/icons-react/icons/IconArrowLeft";
 import { Metadata, Banner } from "../events";
 import { request, RequestError, failure } from "../organizer-api";
-import "../organizer.css";
 
 type View = "new" | "edit" | "guests" | "entry";
 type Search = { event?: string; view?: View };
@@ -114,87 +119,113 @@ function WorkspacePage({ id, view }: { id?: string; view?: View }) {
   if (error) {
     const status = error instanceof RequestError ? error.status : 0;
     return (
-      <section className="access">
-        <IconTicket className="accessIcon" aria-hidden size={42} />
-        <h1>
-          {status === 401
-            ? "Organizer sign-in"
-            : status === 403
-              ? "Access denied"
-              : "Organizer unavailable"}
-        </h1>
-        <p role={status === 401 ? "status" : "alert"}>
-          {status === 401 && location.search.includes("error=")
-            ? "Google sign-in was cancelled or failed."
-            : status === 401
-              ? "Use your approved Google account to manage events."
-              : failure(error)}
-        </p>
-        {authError && <p role="alert">{authError}</p>}
-        {status === 401 || status === 403 ? (
-          <Button size="lg" loading={pending} onClick={() => auth(status === 401)}>
-            {status === 401 ? (
-              <>
-                <IconBrandGoogle aria-hidden />
-                Continue with Google
-              </>
+      <section className="enter mx-auto max-w-md py-8 text-center">
+        <Frame variant="band">
+          <Frame.Panel className="grid justify-items-center gap-4 p-8">
+            <IconTicket className="-rotate-12 text-primary" aria-hidden size={42} />
+            <h1 className="text-3xl">
+              {status === 401
+                ? "Organizer sign-in"
+                : status === 403
+                  ? "Access denied"
+                  : "Organizer unavailable"}
+            </h1>
+            <p role={status === 401 ? "status" : "alert"} className="text-muted-foreground">
+              {status === 401 && location.search.includes("error=")
+                ? "Google sign-in was cancelled or failed."
+                : status === 401
+                  ? "Use your approved Google account to manage events."
+                  : failure(error)}
+            </p>
+            {authError && <Notice tone="destructive">{authError}</Notice>}
+            {status === 401 || status === 403 ? (
+              <Button
+                size="lg"
+                className="w-full"
+                loading={pending}
+                onClick={() => auth(status === 401)}
+              >
+                {status === 401 ? (
+                  <>
+                    <IconBrandGoogle aria-hidden />
+                    Continue with Google
+                  </>
+                ) : (
+                  "Sign out"
+                )}
+              </Button>
             ) : (
-              "Sign out"
+              <Button size="lg" className="w-full" onClick={() => location.reload()}>
+                Try again
+              </Button>
             )}
-          </Button>
-        ) : (
-          <Button onClick={() => location.reload()}>Try again</Button>
-        )}
-        <Link to="/">Browse public events</Link>
+            <Link to="/" className={buttonVariants({ variant: "link" })}>
+              Browse public events
+            </Link>
+          </Frame.Panel>
+        </Frame>
       </section>
     );
   }
-  if (!email) return <p role="status">Loading organizer workspace…</p>;
+  if (!email)
+    return (
+      <p role="status" className="text-muted-foreground">
+        Loading organizer workspace…
+      </p>
+    );
   return (
-    <div className="workspace">
-      <div className="line identity">
+    <div className="enter mx-auto max-w-5xl">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         {view ? (
-          <Link className="back" to="/organizer" search={{}}>
+          <Link
+            className={buttonVariants({ variant: "ghost", className: "-ml-3" })}
+            to="/organizer"
+            search={{}}
+          >
             <IconArrowLeft aria-hidden />
             My events
           </Link>
         ) : (
           <h1>My events</h1>
         )}
-        <div className="actions">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
           <span>{email}</span>
-          <Button variant="ghost" loading={pending} onClick={() => auth(false)}>
+          <Button variant="outline" loading={pending} onClick={() => auth(false)}>
             Sign out
           </Button>
         </div>
       </div>
-      {authError && <p role="alert">{authError}</p>}
+      {authError && <Notice tone="destructive">{authError}</Notice>}
       {view ? (
         <>
-          <div className="line eventTitle">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h1>{item?.title ?? "Create event"}</h1>
             {item?.status === "PUBLISHED" && (
               <Link
-                className="publicLink"
+                className={buttonVariants({ variant: "outline" })}
                 to="/events/$eventId"
                 params={{ eventId: item.eventId }}
                 target="_blank"
                 rel="noopener"
               >
-                Public page <IconExternalLink size={17} aria-hidden />
+                Public page <IconExternalLink aria-hidden className="size-4" />
               </Link>
             )}
           </div>
           {item && (
             <>
-              <Counts item={item} />
-              <nav className="tabs" aria-label="Event tools">
+              <Counts item={item} className="mt-3 mb-6" />
+              <nav
+                className="mb-6 inline-flex max-w-full gap-1 rounded-xl bg-muted p-1"
+                aria-label="Event tools"
+              >
                 {(["edit", "guests", "entry"] as const).map((tab) => (
                   <Link
                     key={tab}
                     to="/organizer"
                     search={{ event: id, view: tab }}
                     aria-current={view === tab ? "page" : undefined}
+                    className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs"
                   >
                     {{ edit: "Details", guests: "Attendees", entry: "Check-in" }[tab]}
                   </Link>
@@ -202,35 +233,39 @@ function WorkspacePage({ id, view }: { id?: string; view?: View }) {
               </nav>
             </>
           )}
-          {view === "edit" || view === "new" ? (
-            <Editor
-              dirty={dirty}
-              item={item}
-              saved={(data) => {
-                setItem(data);
-                if (!id)
-                  navigate({ to: "/organizer", search: { event: data.eventId, view: "edit" } });
-              }}
-            />
-          ) : (
-            item && <Attendance key={view} entry={view === "entry"} item={item} refresh={setItem} />
-          )}
+          <div className={item ? "" : "mt-6"}>
+            {view === "edit" || view === "new" ? (
+              <Editor
+                dirty={dirty}
+                item={item}
+                saved={(data) => {
+                  setItem(data);
+                  if (!id)
+                    navigate({ to: "/organizer", search: { event: data.eventId, view: "edit" } });
+                }}
+              />
+            ) : (
+              item && (
+                <Attendance key={view} entry={view === "entry"} item={item} refresh={setItem} />
+              )
+            )}
+          </div>
         </>
       ) : (
         <>
-          <div className="line">
-            <fieldset className="switcher" aria-label="Filter events">
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+            <Chip.Group
+              multiple={false}
+              value={[status]}
+              onValueChange={(next) => next[0] && setStatus(String(next[0]))}
+              aria-label="Filter events"
+            >
               {["All", "Published", "Draft", "Closed"].map((value) => (
-                <button
-                  type="button"
-                  key={value}
-                  aria-pressed={status === value}
-                  onClick={() => setStatus(value)}
-                >
+                <Chip key={value} value={value} size="lg">
                   {value}
-                </button>
+                </Chip>
               ))}
-            </fieldset>
+            </Chip.Group>
             <Button
               size="lg"
               onClick={() => navigate({ to: "/organizer", search: { view: "new" } })}
@@ -240,67 +275,98 @@ function WorkspacePage({ id, view }: { id?: string; view?: View }) {
             </Button>
           </div>
           {!list.length ? (
-            <div className="empty">
+            <div className="grid justify-items-center gap-3 py-20 text-center text-muted-foreground">
               <IconTicket size={40} aria-hidden />
-              <h2>Your first event starts here</h2>
+              <h2 className="text-lg">Your first event starts here</h2>
               <p>Create a draft, then publish it when you're ready.</p>
             </div>
           ) : (
-            <div className="eventList">
-              {list
-                .filter((e) => status === "All" || e.status === status.toUpperCase())
-                .map((event) => (
-                  <article className="eventRow" key={event.eventId}>
-                    <Link
-                      className="manage"
-                      to="/organizer"
-                      search={{ event: event.eventId, view: "edit" }}
+            <Frame>
+              <Frame.Header>
+                <Frame.Title>Events</Frame.Title>
+              </Frame.Header>
+              <Frame.Panel>
+                {list
+                  .filter((e) => status === "All" || e.status === status.toUpperCase())
+                  .map((event) => (
+                    <article
+                      className="grid items-center gap-4 p-4 md:grid-cols-[minmax(0,1fr)_16rem_8rem]"
+                      key={event.eventId}
                     >
-                      <Banner event={event} lazy />
-                      <div>
-                        <h2>{event.title}</h2>
-                        <Metadata event={event} />
-                      </div>
-                    </Link>
-                    <Counts item={event} />
-                    {event.status === "DRAFT" ? (
                       <Link
-                        className="shortcut"
+                        className="flex min-w-0 items-start gap-4 hover:text-primary"
                         to="/organizer"
                         search={{ event: event.eventId, view: "edit" }}
                       >
-                        Edit draft
+                        <Banner
+                          event={event}
+                          lazy
+                          className="h-20 w-24! shrink-0 rounded-lg sm:w-32!"
+                        />
+                        <div className="min-w-0">
+                          <h2 className="mb-2 text-lg">{event.title}</h2>
+                          <Metadata event={event} />
+                        </div>
                       </Link>
-                    ) : (
+                      <Counts item={event} />
                       <Link
-                        className="shortcut"
+                        className={buttonVariants({
+                          variant: "outline",
+                          className: "justify-self-start md:justify-self-stretch",
+                        })}
                         to="/organizer"
-                        search={{ event: event.eventId, view: "entry" }}
+                        search={{
+                          event: event.eventId,
+                          view: event.status === "DRAFT" ? "edit" : "entry",
+                        }}
                       >
-                        <IconScan aria-hidden size={19} />
-                        Check-in
+                        {event.status === "DRAFT" ? (
+                          "Edit draft"
+                        ) : (
+                          <>
+                            <IconScan aria-hidden className="size-4" />
+                            Check-in
+                          </>
+                        )}
                       </Link>
-                    )}
-                  </article>
-                ))}
-              {status !== "All" && !list.some((e) => e.status === status.toUpperCase()) && (
-                <p role="status">No {status.toLowerCase()} events.</p>
-              )}
-            </div>
+                    </article>
+                  ))}
+                {status !== "All" && !list.some((e) => e.status === status.toUpperCase()) && (
+                  <p role="status" className="p-6 text-muted-foreground">
+                    No {status.toLowerCase()} events.
+                  </p>
+                )}
+              </Frame.Panel>
+            </Frame>
           )}
         </>
       )}
     </div>
   );
 }
-export function Counts({ item }: { item: ManagedEvent }) {
+const states = {
+  PUBLISHED: ["success", "Published"],
+  DRAFT: ["warning", "Draft"],
+  CLOSED: ["secondary", "Closed"],
+} as const;
+export function Counts({ item, className = "" }: { item: ManagedEvent; className?: string }) {
+  const [variant, label] = states[item.status];
   return (
-    <div className="counts">
-      <span className={`state ${item.status}`}>{item.status.toLowerCase()}</span>
-      <span className="stat">{item.registeredCount} registered</span>
+    <div
+      className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums ${className}`}
+    >
+      <Badge variant={variant} dot>
+        {label}
+      </Badge>
+      <span className="font-medium text-foreground">{item.registeredCount} registered</span>
       <span>{item.checkedInCount} checked in</span>
       <span>{item.capacity - item.registeredCount} left</span>
-      <progress aria-label="Spots reserved" value={item.registeredCount} max={item.capacity} />
+      <progress
+        aria-label="Spots reserved"
+        value={item.registeredCount}
+        max={item.capacity}
+        className="h-1.5 w-full max-w-64 appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
+      />
     </div>
   );
 }
@@ -321,156 +387,178 @@ function Editor({
   const [error, setError] = useState("");
   const closed = item?.status === "CLOSED";
   return (
-    <section className="editor">
-      <div>
-        <form
-          onChange={() => {
-            dirty.current = true;
-            setMessage("");
-            setError("");
-          }}
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (pending) return;
-            const form = new FormData(e.currentTarget);
-            const field = (k: string) => String(form.get(k) ?? "").trim();
-            const startsAt = new Date(`${field("start")}:00+08:00`),
-              endsAt = new Date(`${field("end")}:00+08:00`);
-            const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-            setMessage("");
-            setError("");
-            if (!(endsAt > startsAt)) return setError("End time must follow start time.");
-            if (
-              action === "close" &&
-              !confirm("Close registration permanently? You can still check in attendees.")
-            )
-              return;
-            setPending(true);
-            try {
-              const values = {
-                title: field("title"),
-                venue: field("venue"),
-                description: field("description"),
-                capacity: Number(field("capacity")),
-                startsAt: startsAt.toISOString(),
-                endsAt: endsAt.toISOString(),
-              };
-              const updated = await request<ManagedEvent>(
-                item ? `events/${item.eventId}` : "events",
-                item
-                  ? {
-                      ...values,
-                      version: item.version,
-                      status:
-                        action === "publish"
-                          ? "PUBLISHED"
-                          : action === "close"
-                            ? "CLOSED"
-                            : item.status,
-                    }
-                  : values,
-                item ? "PATCH" : "POST",
-              );
-              dirty.current = false;
-              saved(updated);
-              setMessage(
-                action === "close"
-                  ? "Registration closed."
-                  : action === "publish"
-                    ? "Event published."
-                    : "Changes saved.",
-              );
-            } catch (e) {
-              setError(failure(e));
-            } finally {
-              setPending(false);
-            }
-          }}
-        >
-          <fieldset disabled={pending || closed}>
-            <legend className="visuallyHidden">Event details</legend>
-            <Input
-              label="Event title"
-              name="title"
-              required
-              maxLength={140}
-              defaultValue={item?.title}
-            />
-            <label>
-              Description
-              <textarea
-                name="description"
+    <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
+      <Frame variant="band" className="min-w-0">
+        <Frame.Header>
+          <Frame.Title as="h2">Event details</Frame.Title>
+        </Frame.Header>
+        <Frame.Panel className="grid gap-4 p-5">
+          <form
+            onChange={() => {
+              dirty.current = true;
+              setMessage("");
+              setError("");
+            }}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (pending) return;
+              const form = new FormData(e.currentTarget);
+              const field = (k: string) => String(form.get(k) ?? "").trim();
+              const startsAt = new Date(`${field("start")}:00+08:00`),
+                endsAt = new Date(`${field("end")}:00+08:00`);
+              const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
+              setMessage("");
+              setError("");
+              if (!(endsAt > startsAt)) return setError("End time must follow start time.");
+              if (
+                action === "close" &&
+                !confirm("Close registration permanently? You can still check in attendees.")
+              )
+                return;
+              setPending(true);
+              try {
+                const values = {
+                  title: field("title"),
+                  venue: field("venue"),
+                  description: field("description"),
+                  capacity: Number(field("capacity")),
+                  startsAt: startsAt.toISOString(),
+                  endsAt: endsAt.toISOString(),
+                };
+                const updated = await request<ManagedEvent>(
+                  item ? `events/${item.eventId}` : "events",
+                  item
+                    ? {
+                        ...values,
+                        version: item.version,
+                        status:
+                          action === "publish"
+                            ? "PUBLISHED"
+                            : action === "close"
+                              ? "CLOSED"
+                              : item.status,
+                      }
+                    : values,
+                  item ? "PATCH" : "POST",
+                );
+                dirty.current = false;
+                saved(updated);
+                setMessage(
+                  action === "close"
+                    ? "Registration closed."
+                    : action === "publish"
+                      ? "Event published."
+                      : "Changes saved.",
+                );
+              } catch (e) {
+                setError(failure(e));
+              } finally {
+                setPending(false);
+              }
+            }}
+          >
+            <fieldset disabled={pending || closed} className="grid min-w-0 gap-4">
+              <legend className="sr-only">Event details</legend>
+              <TextField
+                label="Event title"
+                name="title"
                 required
-                maxLength={5000}
-                rows={5}
-                defaultValue={item?.description}
+                maxLength={140}
+                defaultValue={item?.title}
               />
-            </label>
-            <Input name="venue" label="Venue" required maxLength={240} defaultValue={item?.venue} />
-            <div className="dates">
-              <Input
-                label="Start (MYT)"
-                type="datetime-local"
-                name="start"
+              <Field>
+                <Field.Label>Description</Field.Label>
+                <Textarea
+                  name="description"
+                  required
+                  maxLength={5000}
+                  minRows={4}
+                  defaultValue={item?.description}
+                />
+              </Field>
+              <TextField
+                name="venue"
+                label="Venue"
                 required
-                defaultValue={localTime(item?.startsAt)}
+                maxLength={240}
+                defaultValue={item?.venue}
               />
-              <Input
-                label="End (MYT)"
-                type="datetime-local"
-                name="end"
-                required
-                defaultValue={localTime(item?.endsAt)}
-              />
-            </div>
-            <Input
-              label="Capacity"
-              type="number"
-              name="capacity"
-              min={Math.max(1, item?.registeredCount ?? 0)}
-              required
-              defaultValue={item?.capacity}
-            />
-            {!closed && (
-              <div className="actions">
-                <Button loading={pending} type="submit" value="save">
-                  {item ? "Save changes" : "Save draft"}
-                </Button>
-                {item?.status === "DRAFT" && (
-                  <Button variant="secondary" type="submit" value="publish">
-                    Publish event
-                  </Button>
-                )}
-                {item?.status === "PUBLISHED" && (
-                  <Button variant="danger" type="submit" value="close">
-                    Close registration
-                  </Button>
-                )}
+              <div className="grid gap-4 sm:grid-cols-2">
+                <TextField
+                  label="Start (MYT)"
+                  type="datetime-local"
+                  name="start"
+                  required
+                  defaultValue={localTime(item?.startsAt)}
+                />
+                <TextField
+                  label="End (MYT)"
+                  type="datetime-local"
+                  name="end"
+                  required
+                  defaultValue={localTime(item?.endsAt)}
+                />
               </div>
+              <TextField
+                label="Capacity"
+                type="number"
+                name="capacity"
+                min={Math.max(1, item?.registeredCount ?? 0)}
+                required
+                defaultValue={item?.capacity}
+              />
+              {!closed && (
+                <div className="flex flex-wrap gap-3">
+                  <Button size="lg" loading={pending} type="submit" value="save">
+                    {item ? "Save changes" : "Save draft"}
+                  </Button>
+                  {item?.status === "DRAFT" && (
+                    <Button size="lg" variant="outline" type="submit" value="publish">
+                      Publish event
+                    </Button>
+                  )}
+                  {item?.status === "PUBLISHED" && (
+                    <Button size="lg" variant="destructive" type="submit" value="close">
+                      Close registration
+                    </Button>
+                  )}
+                </div>
+              )}
+            </fieldset>
+          </form>
+          {error && (
+            <Notice tone="destructive">
+              {error}{" "}
+              <Button variant="link" onClick={() => location.reload()}>
+                Reload
+              </Button>
+            </Notice>
+          )}
+          <div role="status">
+            {message && (
+              <Notice tone="success" role="none">
+                {message}
+              </Notice>
             )}
-          </fieldset>
-        </form>
-        {error && (
-          <p role="alert">
-            {error}{" "}
-            <Button variant="ghost" onClick={() => location.reload()}>
-              Reload
-            </Button>
-          </p>
-        )}
-        <p role="status">{message}</p>
-      </div>
+          </div>
+        </Frame.Panel>
+      </Frame>
       {item && !closed ? (
         <BannerForm item={item} saved={saved} />
-      ) : closed ? (
-        <aside>
-          <h2>Registration closed</h2>
-          <p>You can still check in guests and export attendance.</p>
-        </aside>
       ) : (
         <aside>
-          <h2>Before you publish</h2>
-          <p>Save your draft to add a banner. Only you can see it until you publish.</p>
+          <Frame variant="band">
+            <Frame.Header>
+              <Frame.Title as="h2">
+                {closed ? "Registration closed" : "Before you publish"}
+              </Frame.Title>
+            </Frame.Header>
+            <Frame.Panel className="p-5 text-sm text-muted-foreground">
+              {closed
+                ? "You can still check in guests and export attendance."
+                : "Save your draft to add a banner. Only you can see it until you publish."}
+            </Frame.Panel>
+          </Frame>
         </aside>
       )}
     </section>

@@ -36,7 +36,7 @@ See [workspace commands](AGENTS.md#commands) for the checks. Stop development se
 
 ## Stack
 
-React + TanStack Start + Vite · Hono on Node.js LTS · pnpm workspace · DynamoDB (`EventlyData`) via AWS SDK v3 · S3 · Better Auth (stateless Google OAuth) · UI Arc + selective Panel UI Web + Tabler Icons · EC2 + ALB + Auto Scaling across two AZs · Terraform · `us-east-1`.
+React + TanStack Start + Vite · Hono on Node.js LTS · pnpm workspace · DynamoDB (`EventlyData`) via AWS SDK v3 · S3 · Better Auth (stateless Google OAuth) · Panel UI Web + UI Arc motion rules + Tabler Icons · EC2 + ALB + Auto Scaling across two AZs · Terraform · `us-east-1`.
 
 Deployment targets an AWS Academy Learner Lab; its constraints are in [`docs/infrastructure/learner-lab.md`](docs/infrastructure/learner-lab.md).
 

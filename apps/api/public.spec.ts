@@ -98,7 +98,7 @@ test("guest journey on a narrow screen", async ({ page }) => {
     await expect(page.getByText("Event full")).toBeVisible();
     await expect(submit).toHaveCount(0);
     await page.goto("/");
-    await page.getByLabel("Open spots only").check();
+    await page.getByRole("checkbox", { name: "Open spots only" }).check();
     await expect(page.getByText("No matching events")).toBeVisible();
     await page.goto(`/events/${eventId}`);
     await repo.update("demo", eventId, { status: "CLOSED" });

@@ -6,20 +6,20 @@ This maps product responsibilities to component roles. It is not a command to in
 
 | Screen | Application components | UI foundation |
 |---|---|---|
-| Event list | `EventList`, `EventCard`, `EventStatus`, `EventAvailability` | UI Arc primitives; Tabler icons |
-| Event details | `EventDetails`, `EventBanner`, `EventMetadata`, `RegistrationCallToAction` | UI Arc and Panel UI Web RangeMeter |
-| Registration | `RegistrationForm`, `FieldError`, `CapacityNotice`, `SubmitState` | UI Arc form controls |
-| Ticket | `TicketView`, `TicketCode`, `QRCodeDisplay`, `PrintTicketAction, SaveTicketImage` | UI Arc layout/actions; QR renderer selected after repo inspection |
+| Event list | `EventList`, `EventCard`, `EventStatus`, `EventAvailability` | Panel UI `Frame`, `Input`, `Checkbox`, `Badge`; Tabler icons |
+| Event details | `EventDetails`, `EventBanner`, `EventMetadata`, `RegistrationCallToAction` | Panel UI `Frame`, `Badge`, `RangeMeter` |
+| Registration | `RegistrationForm`, `FieldError`, `CapacityNotice`, `SubmitState` | Panel UI `Field`, `Input`, `Button`, `Alert` |
+| Ticket | `TicketView`, `TicketCode`, `QRCodeDisplay`, `PrintTicketAction, SaveTicketImage` | Panel UI `Frame` and `Button`; QR renderer selected after repo inspection |
 
 ## Organizer workspace
 
 | Screen | Application components | UI foundation |
 |---|---|---|
-| Organizer shell | `OrganizerShell`, `OrganizerNavigation`, `AccountMenu` | UI Arc |
-| Dashboard | `EventOverview`, `AttendanceSummary`, `EventList` | UI Arc; Panel UI Web only if a data-rich element is useful |
-| Event management | `EventForm`, `EventStatus`, `BannerUploader`, `PublishAction`, `CloseEventDialog` | UI Arc |
-| Attendees | `AttendeeList`, `AttendeeStatus`, `ExportAction` | UI Arc; Panel UI Web selectively for data-rich presentation |
-| Check-in | `QRScanner`, `ManualTicketEntry`, `CheckInResult` | UI Arc controls; browser camera API behind a focused component |
+| Organizer shell | `OrganizerShell`, `OrganizerNavigation`, `AccountMenu` | Panel UI |
+| Dashboard | `EventOverview`, `AttendanceSummary`, `EventList` | Panel UI `Frame`, `Chip`, `Badge` |
+| Event management | `EventForm`, `EventStatus`, `BannerUploader`, `PublishAction`, `CloseEventDialog` | Panel UI |
+| Attendees | `AttendeeList`, `AttendeeStatus`, `ExportAction` | Panel UI `Frame`, `Field`, `Chip`, `Badge` |
+| Check-in | `QRScanner`, `ManualTicketEntry`, `CheckInResult` | Panel UI controls; browser camera API behind a focused component |
 
 ## Shared components
 
@@ -36,8 +36,8 @@ This maps product responsibilities to component roles. It is not a command to in
 
 ## Component rules
 
-- UI Arc is the default for common controls and interactions.
-- Panel UI Web is reserved for a specialist component that adds real value. It must not become a parallel default library.
+- Panel UI Web is the component library for every screen.
+- UI Arc supplies motion rules only; do not add its components alongside Panel UI.
 - Tabler Icons are used consistently.
 - Do not invent library component names or props. Verify the actual component page and source before installation.
 - Every data-driven component supports loading, empty, error and success states.

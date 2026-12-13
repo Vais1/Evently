@@ -31,7 +31,7 @@ No payments, notifications, attendee accounts, waitlists, seat selection or othe
 
 ## Fixed stack
 
-React + TanStack Start + Vite; Hono on Node.js LTS; pnpm; DynamoDB `EventlyData` through AWS SDK v3; S3; Better Auth stateless Google OAuth; UI Arc primary, Panel UI Web selectively, Tabler Icons; EC2 + ALB + ASG across two AZs; Terraform; `us-east-1`.
+React + TanStack Start + Vite; Hono on Node.js LTS; pnpm; DynamoDB `EventlyData` through AWS SDK v3; S3; Better Auth stateless Google OAuth; Panel UI Web components, UI Arc motion rules, Tabler Icons; EC2 + ALB + ASG across two AZs; Terraform; `us-east-1`.
 
 Do not introduce RDS, PostgreSQL, SQLite production storage, Drizzle ORM, NAT Gateway or a PaaS-only deployment.
 

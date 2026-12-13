@@ -1,4 +1,6 @@
-import { Button } from "@evently/ui";
+import { Badge } from "panelui-web/badge";
+import { Button } from "panelui-web/button";
+import { Spinner } from "panelui-web/spinner";
 import type { PublicEvent } from "@evently/shared";
 import IconCalendarEvent from "@tabler/icons-react/icons/IconCalendarEvent";
 import IconMapPin from "@tabler/icons-react/icons/IconMapPin";
@@ -12,11 +14,16 @@ export async function read<T>(path: string): Promise<T | null> {
   return response.json();
 }
 export function Pending() {
-  return <p role="status">Loading events…</p>;
+  return (
+    <div className="flex items-center gap-3 py-16 text-muted-foreground">
+      <Spinner label="Loading events" />
+      Loading events…
+    </div>
+  );
 }
 export function Failure() {
   return (
-    <div role="alert">
+    <div role="alert" className="grid justify-items-center gap-4 py-16 text-center">
       <h1>Events unavailable</h1>
       <Button onClick={() => location.reload()}>Try again</Button>
     </div>
@@ -53,22 +60,30 @@ export function Metadata({
   event: Pick<PublicEvent, "startsAt" | "endsAt" | "venue">;
 }) {
   return (
-    <div className="meta">
-      <span>
-        <IconCalendarEvent aria-hidden />
+    <div className="grid gap-1.5 text-sm text-muted-foreground">
+      <span className="flex min-w-0 items-start gap-2">
+        <IconCalendarEvent aria-hidden className="mt-0.5 size-4 shrink-0" />
         <time dateTime={e.startsAt}>{eventTime(e)}</time>
       </span>
-      <span>
-        <IconMapPin aria-hidden />
+      <span className="flex min-w-0 items-start gap-2">
+        <IconMapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
         {e.venue}
       </span>
     </div>
   );
 }
-export function Banner({ event: e, lazy = false }: { event: PublicEvent; lazy?: boolean }) {
+export function Banner({
+  event: e,
+  lazy = false,
+  className = "",
+}: {
+  event: PublicEvent;
+  lazy?: boolean;
+  className?: string;
+}) {
   return (
     <img
-      className="banner"
+      className={`block aspect-[20/11] w-full bg-muted object-cover ${className}`}
       width={600}
       height={330}
       decoding="async"
@@ -86,8 +101,8 @@ export function Banner({ event: e, lazy = false }: { event: PublicEvent; lazy?: 
 export function Availability({ event: e }: { event: PublicEvent }) {
   const n = Math.max(0, e.capacity - e.registeredCount);
   return (
-    <span className={n ? "available" : "full"}>
+    <Badge variant={n ? "success" : "destructive"} dot>
       {n ? `${n} ${n === 1 ? "spot" : "spots"} left` : "Event full"}
-    </span>
+    </Badge>
   );
 }

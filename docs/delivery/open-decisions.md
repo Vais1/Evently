@@ -64,3 +64,8 @@ For any proposed architecture change:
 5. Wait for explicit approval before replacing a fixed decision.
 
 Do not turn a deployment prerequisite into a reason to stop local implementation.
+
+## UI library change · 14 December 2026
+
+The project owner asked for Panel UI Web components and design, with motion following UI Arc. This supersedes "UI Arc primary, Panel UI Web selective" in the earlier baseline, including the line above that says Arc owns common controls. The copied Arc button and input (`packages/ui`) were removed. `AGENTS.md`, the design system and the component map are updated to match; the lecturer's brief does not name a UI library.
+
