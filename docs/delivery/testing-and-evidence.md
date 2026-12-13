@@ -13,13 +13,37 @@ Environment: Windows, Node 24.21.0, pnpm 10.18.0, Python 3.12, Amazon Corretto 2
 | Milestone 5 | [Organizer Chromium journey](../../apps/api/organizer.spec.ts) passed draft creation, editing, invalid and valid upload, publication, registration, camera denial, QR decoding from a synthetic video feed, manual repeat detection, verified lost-ticket admission, attendee filtering, refresh, CSV download, closure and sign-out. The S3 SDK used a disposable loopback HTTP service. The test observed signed image and CSV requests with 300-second expiry. It exercised successful grouped manual entry, named scan feedback, lost-ticket admission, the waiting filter, unsaved-change protection, dashboard status filtering and removal of private content after allowlist revocation. [Storage tests](../../apps/api/src/storage.test.ts) checked size, decoding, ownership, stale replacement, cleanup after a failed metadata write, formula escaping and refusing to export stale index counts. |
 | Milestone 6 | Two Chromium tests passed. Discovery, detail, dashboard, editor and check-in had no horizontal overflow at 320, 390, 768 and 1100 pixels. Public detail checks spanned 360–1440 pixels. Visual review covered desktop and mobile layouts. Browser tests check for uncaught page errors including hydration failures. Camera access is opt-in. Scanner loading is deferred. Client asset scan found no AWS SDK, server crypto import, Google secret field or internal API URL. Better Auth client code contains an environment getter name, not an embedded secret. |
 | Milestone 7 | Terraform 1.17.3 and AWS provider 6.75.0 passed recursive format check, backend-disabled initialization and validation on both roots. Eight mock-provider plan tests passed covering storage name, baseline, unreviewed profile, single zone, invalid hostname, incorrect certificate account, release digest and wrong role. The bootstrap template passed bash syntax checking. Linux x64 release packaging produced an archive. The previous archive verified with 40,564 entries and 858 symbolic links. The rebuilt archive passed separate verification with 20,631 entries and 2,365 link targets (819 symbolic, 1,546 hard). All 46 application output files matched local builds. The Linux Node binary had an ELF header. No Amazon Linux runtime was exercised. |
-| Backup | [Local drill](../../apps/api/src/backup.test.ts) compressed three records, restored into an empty disposable table, compared every record, rejected production and nonempty targets, truncated data, duplicate records and a mismatched claim, then admitted the restored ticket. S3 upload and retrieval remain untested against AWS. |
+| Backup | [Local drill](../../apps/api/src/backup.test.ts) compressed three records, restored into an empty disposable table, compared every record, rejected production and nonempty targets, truncated data, duplicate records and a mismatched claim, then admitted the restored ticket. The S3 upload and retrieval were later run against AWS (see the deployment review). |
 
-### Deployment gates
+The local results above do not establish physical camera behaviour or screen reader compatibility. Live results are recorded separately below.
 
-The native workspace and transaction checks cover Milestones 1–2. Milestones 3–6 have local end-to-end coverage with the boundaries described above. For Milestone 7, the existing US$9.20 scheduled estimate is US$10.80 below the US$20 cap by arithmetic only. No current price quote, available credit or real Terraform plan was verified. Obtain the actual account-specific plan, check LL-1 through LL-4 and reprice before any deployment decision. Milestone 8 remains a separate live phase.
+## UI rebuild review · 14 December 2026
 
-These observations do not establish Google consent, live IAM, physical camera behaviour, screen reader compatibility, Linux service startup, a real Terraform plan, AWS deployment, scaling, recovery, pricing or actual spend. Keep the submission checklist below tied to separately collected evidence.
+The web app was rebuilt on Panel UI Web with UI Arc motion rules (commit `91e6fdc`). Format check, lint, typecheck, 11 Node tests, both builds and both Chromium journeys passed. One test selector changed: the "Open spots only" checkbox is now located by role. Screens were reviewed at 1280 and 390 pixels. The live checks below ran against the earlier UI build.
+
+## Live deployment review · 14 December 2026
+
+AWS Academy Learner Lab, `us-east-1`, https://evently.awaisg.dev. Release `r1-a7dcab8d` (archive SHA-256 begins `a7dcab8d`). Terraform applied the persistent stack, then the ephemeral stack (35 resources added). The load balancer was created at 17:37 UTC on 13 December (01:37 MYT on 14 December). All attendee data was synthetic. Times below are UTC+8.
+
+| Area | Observed result |
+|---|---|
+| TLS and routing | HTTP returned 301 to HTTPS. `/`, `/healthz`, `/api/health`, `/api/events` and `/organizer` returned 200. Anonymous `/api/organizer/events` returned 401. |
+| Organizer | Real Google sign-in with an allowlisted account reached the dashboard. Sign-out returned to the sign-in screen. Created an event with capacity 3, uploaded a banner (shown through a presigned URL), published and later closed it. After closing, the public list was empty and the event returned 404. |
+| Registration | The UI registration issued a QR image and 26-character code. A case-variant duplicate email returned 409 `DUPLICATE_EMAIL`. A registration past capacity returned 409 `EVENT_FULL`. An extra body field returned 400. |
+| Check-in and export | Manual code entry checked in once. A repeat reported "Already checked in" and the count stayed 1. The CSV downloaded through a presigned S3 URL, and a name beginning with `=` was escaped. **QR camera scanning was not tested live.** |
+| S3 | Objects under `banners/`, `exports/` and `releases/`. Anonymous GET returned 403 for all. Exports use AES256 and expire after 30 days. |
+| DynamoDB | `EventlyData` active, on-demand, deletion protection on, keys `pk`/`sk`, indexes `GSI1` and `GSI2`. Seven items: one event, three email claims, three tickets stored as hashes. No raw ticket. |
+| Compute and network | Two `t3a.small` instances with `LabInstanceProfile`, IMDSv2 required, no key pair, in `10.20.1.0/24` (us-east-1a) and `10.20.2.0/24` (us-east-1b). Load balancer security group allows 80 and 443. Instance security group allows 3000 and 4000 only from it. No SSH rule, no NAT gateway. S3 and DynamoDB gateway endpoints available. |
+| Load balancer and scaling config | 443 forwards with `ELBSecurityPolicy-TLS13-1-2-2021-06`, 80 redirects. Both target groups healthy. Group 2/2/3 with ELB health checks, 180 s grace and warm-up, target tracking at 50% CPU. |
+| Monitoring | `/evently/web` and `/evently/api` log groups, 7-day retention, streams from both instances. 203 API log events held no ticket, presigned URL, cookie or attendee string. `evently-high-cpu` and `evently-unhealthy` alarms in OK state. Dashboard `evently` exists. |
+| Instance replacement | 02:01:34 terminated one of two instances. A replacement launched in the same zone and both target groups had two healthy targets at 02:03:47 (130 s). Fourteen requests about 18 s apart all returned 200. Event, ticket and S3 data were unchanged. |
+| Backup and restore | Seven items written to a compressed object under `backups/`, restored into a temporary table and compared independently: 7 source, 7 restored, 0 differences. The temporary table was deleted with owner approval. |
+
+Limitations:
+
+- `LabRole` is shared and broad, and the lab does not allow creating roles. A least-privilege IAM denial test cannot pass here.
+- No screenshots of the live pages or CloudWatch graphs were saved. Capture them for submission.
+- Cost: the lab showed US$5.6 of US$50 used, which lags and includes instances that are not part of Evently. Evently is estimated at about US$0.09 per hour while running. No itemised AWS bill has been verified.
 
 ## Local automated tests
 
@@ -113,26 +137,26 @@ This is a logical backup test, not point-in-time recovery.
 ## Week 16 evidence checklist
 
 - [ ] Public event list and event details.
-- [ ] Organizer sign-in and dashboard.
-- [ ] Event creation/edit/publish/close.
-- [ ] Successful guest registration and QR ticket.
-- [ ] Duplicate and full-event rejection.
+- [x] Organizer sign-in and dashboard.
+- [x] Event creation/edit/publish/close.
+- [x] Successful guest registration and QR ticket.
+- [x] Duplicate and full-event rejection.
 - [ ] QR check-in and repeated-scan rejection.
-- [ ] Manual check-in fallback.
-- [ ] Banner upload and CSV export.
-- [ ] EC2 instance IDs, types, AZs and instance profile.
-- [ ] ALB listeners, target groups and healthy target counts.
+- [x] Manual check-in fallback.
+- [x] Banner upload and CSV export.
+- [x] EC2 instance IDs, types, AZs and instance profile.
+- [x] ALB listeners, target groups and healthy target counts.
 - [ ] ASG configuration, scaling policy and activity history.
-- [ ] S3 private access settings and sample objects.
-- [ ] DynamoDB table keys, GSIs and sample records.
+- [x] S3 private access settings and sample objects.
+- [x] DynamoDB table keys, GSIs and sample records.
 - [ ] IAM policies and Security Group rules.
 - [ ] CloudWatch graphs, alarms and log streams.
-- [ ] EC2-originated S3 and DynamoDB read/write validation.
-- [ ] Instance replacement evidence.
+- [x] EC2-originated S3 and DynamoDB read/write validation.
+- [x] Instance replacement evidence.
 - [ ] Scale-out and scale-in evidence.
-- [ ] Backup restore evidence.
+- [x] Backup restore evidence.
 - [ ] Actual AWS cost record.
 - [ ] Git commit history and individual contribution evidence.
 - [ ] AI-use disclosure.
 
-Only tick an item after the evidence exists.
+Only tick an item after the evidence exists. A tick means the result is recorded in this file, not that a submission screenshot has been taken.
