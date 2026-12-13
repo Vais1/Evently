@@ -6,13 +6,31 @@ Attendees browse published events, register with a name and email (no account), 
 
 ## Status
 
-Specification and agent tooling are complete; application code and Terraform are built in this repository as the implementation plan progresses. **Nothing has been deployed to AWS, and no test, scaling, failover or cost result is claimed anywhere in this repository** unless it is recorded with evidence in [`docs/delivery/testing-and-evidence.md`](docs/delivery/testing-and-evidence.md).
+Milestones 1–3 run locally. Organizer authentication, organizer screens, S3 and deployment remain future work. See [verification evidence](docs/delivery/testing-and-evidence.md).
+
+## Local development
+
+Install Node 24 LTS, pnpm 10.18.0 and Docker with Compose. Start Docker, then run from the repository root.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm local
+pnpm dev
+```
+
+Open [Evently](http://localhost:3000). Choose a sample event and register with synthetic details. Print the ticket or save it as PDF before leaving the confirmation screen. Reloading clears the code. No ticket is sent by email.
+
+DynamoDB Local binds to loopback on port 8000 and loses its in-memory data when stopped. Run `pnpm local` again after restarting. Seeding skips existing demo IDs. The API defaults to local storage without AWS credentials. Optional port overrides go in `apps/api/.env` as shown in `.env.example`. Match the Docker port if changing it. Only an explicit `EVENTLY_STORAGE=aws` selects the SDK credential chain for deployment. Leave it unset locally.
+
+Vite forwards browser API calls to Hono. SSR uses the same loopback origin directly. The optional server environment variable `API_ORIGIN` overrides that origin for isolated tests. Health checks are [web](http://localhost:3000/healthz) and [API](http://127.0.0.1:4000/api/health).
+
+See [workspace commands](AGENTS.md#commands) for verification. After building, use separate terminals for `pnpm --filter @evently/api start` and `pnpm --filter @evently/web preview` with development servers stopped. Preview is for local inspection.
 
 ## Stack
 
 React + TanStack Start + Vite · Hono on Node.js LTS · pnpm workspace · DynamoDB (`EventlyData`) via AWS SDK v3 · S3 · Better Auth (stateless Google OAuth) · UI Arc + selective Panel UI Web + Tabler Icons · EC2 + ALB + Auto Scaling across two AZs · Terraform · `us-east-1`.
 
-Deployed in an AWS Academy Learner Lab; its constraints are in [`docs/infrastructure/learner-lab.md`](docs/infrastructure/learner-lab.md).
+Deployment targets an AWS Academy Learner Lab; its constraints are in [`docs/infrastructure/learner-lab.md`](docs/infrastructure/learner-lab.md).
 
 Not used: RDS/PostgreSQL, SQLite in production, Drizzle or any ORM, NAT Gateway, PaaS-only hosting. Details: [`docs/architecture/stack.md`](docs/architecture/stack.md).
 

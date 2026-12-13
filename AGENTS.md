@@ -30,11 +30,23 @@ Superseded and not to be used: an earlier 41-page Evently draft and the earlier 
 
 ### Repository state
 
-This repository currently holds the specification, diagrams and agent tooling. Application code (`apps/`, `packages/`) and Terraform (`infrastructure/`) are built into this same repository following `docs/architecture/repository-structure.md`. Inspect the tree and git history to see what exists before assuming anything is missing or present. No build, lint or test commands exist until the workspace is scaffolded; when it is, record the real commands in this file under a "Commands" heading.
+The pnpm workspace contains the public attendee flow and DynamoDB repositories. Inspect the tree and history before extending them. Terraform remains a later milestone.
 
 The project skill `evently-project` is kept as two identical copies, `.claude/skills/evently-project/` (Claude Code) and `.agents/skills/evently-project/` (Codex and other `.agents`-aware tools). Edit both together.
 
 `python scripts/verify-docs.py` checks documentation integrity (required files, relative links, stale references, skill copies in sync). Run it after any documentation change.
+
+## Commands
+
+Use Node 24 LTS, pnpm 10.18.0 and Docker Compose. Run from the repository root.
+
+- `pnpm install --frozen-lockfile` installs the workspace.
+- `pnpm local` starts in-memory DynamoDB Local and seeds missing example events. Keep Docker running for tests.
+- `pnpm dev` runs both servers. Web uses port 3000 and API uses port 4000.
+- `pnpm format` writes formatting. Verify with `pnpm format:check`, `pnpm lint` and `pnpm typecheck`.
+- `pnpm test` runs Node unit and DynamoDB Local integration tests.
+- `pnpm build` builds both applications. Install Chromium once with `pnpm exec playwright install chromium`, then run `pnpm e2e` after building. Tests use ports 3100 and 4100 and disposable local tables.
+- `python scripts/verify-docs.py` checks documentation integrity.
 
 ## 3. Fixed stack
 
@@ -167,7 +179,9 @@ Deployment targets a Learner Lab: temporary session-token credentials, no IAM ro
 
 ## 14. Agent tooling for AWS
 
-The AWS `aws-core` plugin (skills plus a documentation MCP server) is enabled for this repository in `.claude/settings.json`; install steps for other agents are in `docs/references.md`. Use its skills (for example `aws-database`, `aws-networking`, `aws-iam`, `aws-observability`, `aws-billing-and-cost-management`) for AWS guidance. It covers CDK and CloudFormation, not Terraform, so use the Terraform AWS provider docs for HCL. Keep its MCP server credential-less (`--skip-auth`).
+Use the paired `evently-learner-lab` and `evently-aws-infrastructure` skills with `evently-project`. Keep every project skill identical under both agent directories. Follow [the lab runbook](docs/infrastructure/learner-lab.md) and [official references](docs/references.md). The selected Agent Toolkit catalogue skills are pinned in `scripts/aws/skills.json`. The project disables the bundled AWS Core plugin to avoid duplicate servers and skills. Use the Terraform AWS provider docs for HCL. Never adopt a generic skill's NAT, private subnet, container, IAM creation, provisioning or teardown recipes for Evently.
+
+Each agent uses one `aws-mcp` entry and the same PowerShell launcher. Keep `--read-only` and us-east-1 for signing and workloads. With no saved Lab session only isolated documentation mode uses `--skip-auth`. After local Connect, use SigV4 with temporary session credentials. Do not infer authenticated access from a tool list or region catalogue. Never ask for credentials in chat, log them, dump the environment or weaken read-only mode. Run only the authorized inspection operations. No paid APIs. Treat unavailable tools, denied reads and untested writes as separate results. Verify credits in AWS Academy. Keep LL-1 through LL-4 open until supported by evidence and approval.
 
 ## 15. Terraform mutation gate
 

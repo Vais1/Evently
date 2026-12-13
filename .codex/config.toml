@@ -1,0 +1,5 @@
+[mcp_servers.aws-mcp]
+command = "pwsh"
+args = ["-NoProfile", "-File", "scripts/aws/Evently-Lab.ps1", "-Mode", "Proxy"]
+startup_timeout_sec = 90
+tool_timeout_sec = 90

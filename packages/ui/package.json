@@ -1,0 +1,11 @@
+{
+  "name": "@evently/ui",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "dependencies": {
+    "motion": "^15.0.2",
+    "react": "19.3.1"
+  },
+  "exports": "./src/index.ts"
+}

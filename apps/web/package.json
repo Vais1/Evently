@@ -1,0 +1,25 @@
+{
+  "name": "@evently/web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 3000 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 3000 --strictPort"
+  },
+  "dependencies": {
+    "@evently/shared": "workspace:*",
+    "@evently/ui": "workspace:*",
+    "@tabler/icons-react": "^3.58.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "@vitejs/plugin-react": "6.3.1",
+    "panelui-web": "^0.21.0",
+    "qrcode.react": "^4.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "^4.3.5",
+    "vite": "8.4.2"
+  }
+}

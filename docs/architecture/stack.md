@@ -51,3 +51,11 @@ Before adding packages:
 5. Do not install competing UI primitives or a SQL ORM for DynamoDB.
 
 Validation, testing and QR-rendering libraries are implementation-level choices. Inspect the repository and current official docs before selecting them; do not introduce unnecessary dependencies.
+
+## Installed baseline for Milestones 1–3
+
+The workspace lockfile pins the resolved dependency tree. React and React DOM 19.3.1 render the UI. TanStack Start 1.170.1 and Router 1.171.0 own SSR and file routes. Vite 8.4.2 and its React plugin compile the client and server. Hono 5.0.2 uses the Node adapter 2.1.11 for HTTP. The AWS SDK v3 DynamoDB client and document client 3.1189.0 supply table operations, queries and transactions.
+
+Arc [Input](https://uiarc.dev/components/input) and [Button](https://uiarc.dev/components/button) are copied from the public registry with foundation CSS, motion tokens and Motion 15.0.2. [Panel UI Web](https://panelui.dev/docs/web/installation) 0.21.0 provides the capacity meter. Tailwind CSS and its Vite plugin 4.3.5 compile its utilities. Tabler React 3.58.0 supplies per-icon modules. [qrcode.react](https://github.com/zpao/qrcode.react) 4.2.0 renders a local SVG without transmitting the ticket to an image service. jsQR is test-only.
+
+Shared TypeScript validation runs at the API boundary and in the form. The workspace uses Node's test runner with tsx, Playwright Chromium for browser coverage and Biome for formatting and lint.

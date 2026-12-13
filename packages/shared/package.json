@@ -1,0 +1,8 @@
+{
+  "name": "@evently/shared",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "dependencies": {},
+  "exports": "./src/index.ts"
+}

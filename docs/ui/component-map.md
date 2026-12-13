@@ -7,7 +7,7 @@ This maps product responsibilities to component roles. It is not a command to in
 | Screen | Application components | UI foundation |
 |---|---|---|
 | Event list | `EventList`, `EventCard`, `EventStatus`, `EventAvailability` | UI Arc primitives; Tabler icons |
-| Event details | `EventDetails`, `EventBanner`, `EventMetadata`, `RegistrationCallToAction` | UI Arc |
+| Event details | `EventDetails`, `EventBanner`, `EventMetadata`, `RegistrationCallToAction` | UI Arc and Panel UI Web RangeMeter |
 | Registration | `RegistrationForm`, `FieldError`, `CapacityNotice`, `SubmitState` | UI Arc form controls |
 | Ticket | `TicketView`, `TicketCode`, `QRCodeDisplay`, `PrintTicketAction` | UI Arc layout/actions; QR renderer selected after repo inspection |
 

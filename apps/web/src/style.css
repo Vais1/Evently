@@ -1,0 +1,251 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "../node_modules/panelui-web/dist/components/range-meter";
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-success: var(--success);
+  --color-destructive: var(--destructive);
+  --color-warning: var(--warning);
+  --color-info: var(--info);
+}
+.capacity [data-tag] {
+  color: var(--accent-foreground);
+}
+.capacity {
+  margin-top: 1rem;
+}
+:root {
+  --primary: var(--accent);
+  --primary-foreground: var(--accent-foreground);
+  --card: var(--surface);
+  --muted: var(--surface-muted);
+  --muted-foreground: var(--text-secondary);
+  --destructive: var(--danger);
+  --info: var(--accent);
+  --ring: var(--focus);
+  --focus-outline: var(--focus);
+  --focus-outline-width: 3px;
+  --focus-outline-offset: 4px;
+  --accent: #4735a9;
+  --accent-foreground: white;
+  --success: #106448;
+  --danger: #a02232;
+  --background: #faf9f6;
+  --focus: #5742ca;
+  --font-body: system-ui, sans-serif;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 1rem / 1.55 var(--font-body);
+  overflow-wrap: anywhere;
+}
+header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+a {
+  color: inherit;
+}
+header a,
+main {
+  width: min(1140px, 92%);
+  margin: auto;
+}
+
+header a,
+.back,
+.meta span,
+h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  text-decoration: none;
+}
+header a {
+  height: 76px;
+  font-size: 1.55rem;
+  letter-spacing: -0.055em;
+  font-weight: 650;
+}
+header svg,
+.back {
+  min-height: 44px;
+  color: var(--accent);
+}
+header svg {
+  transform: rotate(-16deg);
+}
+main {
+  padding: 3rem 0;
+}
+h1,
+h2 {
+  letter-spacing: -0.045em;
+  line-height: 1.16;
+  font-weight: 600;
+}
+h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 0 0 2rem;
+}
+h2 {
+  font-size: 1.45rem;
+  justify-content: space-between;
+  margin: 1rem 0;
+}
+.grid,
+.detail {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.card,
+aside,
+.ticket {
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--surface);
+  text-decoration: none;
+}
+.card:hover {
+  border-color: var(--accent);
+}
+.info,
+aside,
+.ticket {
+  padding: clamp(1.2rem, 2vw, 2rem);
+}
+.banner {
+  display: block;
+  width: 100%;
+  aspect-ratio: 20 / 11;
+  object-fit: cover;
+}
+.available,
+.full {
+  background: color-mix(in srgb, var(--success) 10%, var(--surface));
+  color: var(--success);
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 550;
+}
+.full,
+[role="alert"] {
+  color: var(--danger);
+}
+.full {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+}
+.meta,
+form {
+  display: grid;
+  gap: 0.6rem;
+}
+.meta,
+small {
+  font-size: 0.92rem;
+  color: var(--text-secondary);
+}
+.meta svg,
+.back svg {
+  flex: none;
+  width: 20px;
+}
+.back {
+  margin-bottom: 1.6rem;
+  width: fit-content;
+}
+.detail {
+  grid-template-columns: 1.6fr 1fr;
+  align-items: start;
+  gap: 5%;
+}
+.detail .banner {
+  border-radius: 18px;
+}
+.detail h1 {
+  margin: 1.6rem 0 1rem;
+}
+aside h2 {
+  margin-top: 0;
+}
+form {
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+form input[class] {
+  height: 46px;
+  font-size: 1rem;
+}
+button[class] {
+  min-height: 46px;
+}
+.ticket {
+  text-align: center;
+  max-width: 520px;
+  margin: auto;
+}
+.ticket > svg:first-child {
+  color: var(--success);
+}
+.ticket h1 {
+  font-size: 2rem;
+  margin: 0.5rem auto;
+}
+.ticket h2 {
+  border-top: 1px dashed var(--border);
+  padding-top: 1.5rem;
+}
+.ticket h2,
+.ticket span {
+  justify-content: center;
+}
+.ticket code {
+  display: block;
+  margin: 0 auto 1.5rem;
+  font: 600 clamp(0.86rem, 4vw, 1.1rem) monospace;
+}
+
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 760px) {
+  .grid,
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  main {
+    padding: 1.5rem 0;
+  }
+  header a {
+    height: 62px;
+  }
+}
+@media print {
+  header,
+  .back,
+  .ticket button {
+    display: none;
+  }
+  body {
+    background: white;
+  }
+  .ticket {
+    break-inside: avoid;
+  }
+}

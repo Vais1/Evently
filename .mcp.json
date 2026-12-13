@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "aws-mcp": {
+      "type": "stdio",
+      "command": "pwsh",
+      "args": [
+        "-NoProfile",
+        "-File",
+        "${CLAUDE_PROJECT_DIR:-.}/scripts/aws/Evently-Lab.ps1",
+        "-Mode",
+        "Proxy"
+      ]
+    }
+  }
+}

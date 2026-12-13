@@ -20,6 +20,8 @@ The TanStack Start web process separately exposes `GET /healthz`.
 
 Public list and event-detail responses expose only published event fields. Do not return organizer-only metadata, private object keys or internal database attributes.
 
+The list is a JSON array. Each public event includes `eventId`, title, description, venue, UTC start and end timestamps, capacity and registered count. Details return one object or 404 for an unavailable event. Registration accepts a JSON object of at most 4096 bytes with only name and email. Success returns 201 with `registrationId`, `ticketCode`, `qrPayload` and an event summary containing ID, title, venue and dates. Responses use `Cache-Control: no-store`. Conflicts return 409 with `EVENT_FULL`, `EVENT_CLOSED`, `DUPLICATE_EMAIL` or `CONFLICT` for an intervening edit.
+
 ## Authentication routes
 
 | Method | Path | Purpose |

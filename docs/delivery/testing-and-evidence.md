@@ -1,5 +1,22 @@
 # Testing and submission evidence
 
+## Local results for Milestones 1–3 · 13 December 2026
+
+Codex ran these checks on Windows with Node 24.21.0, pnpm 10.18.0, Docker Desktop and in-memory DynamoDB Local. Commands and prerequisites are in [AGENTS.md](../../AGENTS.md#commands). These results cover synthetic records and local processes only.
+
+| Area | Observed result |
+|---|---|
+| Workspace | Frozen install and local seed passed. Repeated seed left three demo events. Web and API health returned HTTP 200 with `{"ok":true}` on ports 3000 and 4000. The web proxy also served API health. |
+| Quality | Formatting check and lint passed on 21 files. TypeScript passed. Biome excludes generated routes and upstream Arc sources. |
+| Production build | Both application builds passed. The compiled API read three local events. A text scan of all eight client JS assets found no AWS SDK, DynamoDB client, transaction command, Node crypto import, API origin variable, storage mode or internal Hono URL. |
+| Node tests | Five tests passed, zero failed or skipped. See [contract tests](../../apps/api/src/app.test.ts) and [repository tests](../../apps/api/src/repository.test.ts). Validation, oversized bodies, private field exclusion, safe errors and request logging were checked. |
+| Registration | One of 12 concurrent requests won the final seat. The other 11 reported full. A consistent scan found exactly the event, ticket and claim. Three concurrent normalized email variants produced one new ticket and two duplicate results. The raw code was absent from stored rows and the ticket key matched SHA-256. |
+| Check-in | Eight concurrent scans produced one success, seven repeats and one attendance increment. Foreign organizer, invalid token and wrong event were rejected. This exercises the repository. Authenticated HTTP routes and camera tests remain future work. |
+| Browser | One [Chromium test](../../apps/api/public.spec.ts) passed using built Start preview, Hono and an isolated table. Empty discovery, navigation, field focus, registration, duplicate email, a seat taken while editing, full and closed states passed. The QR decoded to the issued manual code. The code stayed visible in print media and disappeared on reload. |
+| Layout | Detail overflow checks passed at 360, 390, 768, 1024 and 1440 CSS pixels. Additional reduced-motion checks on the demo list and detail at 320, 390, 768, 1024 and 1440 found no horizontal overflow or page errors. Desktop screenshot review caught a dark meter label and the corrected tag rendered white on dark green. |
+
+Test tables have random names and are removed after each suite. The three illustrative seed events live only in the local container. No cloud deployment, physical phone, scanner, screen reader, cross-browser, load or failover result is claimed.
+
 ## Local automated tests
 
 ### Registration and data integrity

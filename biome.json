@@ -1,0 +1,23 @@
+{
+  "files": {
+    "includes": [
+      "apps/*/src/**",
+      "apps/web/vite.config.ts",
+      "packages/*/src/**",
+      "apps/api/public.spec.ts",
+      "playwright.config.ts",
+      "!!**/routeTree.gen.ts",
+      "!!**/arc"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "lineWidth": 100
+  },
+  "css": {
+    "parser": {
+      "cssModules": true,
+      "tailwindDirectives": true
+    }
+  }
+}

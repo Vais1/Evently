@@ -13,7 +13,7 @@
 
 | Item | `pk` | `sk` | Important attributes |
 |---|---|---|---|
-| Event | `EVENT#<eventId>` | `META` | `title`, `description`, `venue`, `startsAt`, `endsAt`, `capacity`, `registeredCount`, `checkedInCount`, `status`, `bannerKey`, `organizerId`, timestamps |
+| Event | `EVENT#<eventId>` | `META` | `title`, `description`, `venue`, `startsAt`, `endsAt`, `capacity`, `registeredCount`, `checkedInCount`, `status`, `bannerKey`, `ownerId`, timestamps |
 | Registration/ticket | `TICKET#<tokenHash>` | `META` | `eventId`, `registrationId`, `attendeeName`, `email`, `status`, `registeredAt`, `checkedInAt` |
 | Email claim | `EVENT#<eventId>` | `EMAIL#<emailHash>` | `registrationId`, `createdAt` |
 
@@ -25,9 +25,9 @@ Ticket status values: `REGISTERED`, `CHECKED_IN`.
 | Index | Partition key | Sort key | Purpose |
 |---|---|---|---|
 | GSI1 | `PUBLIC#PUBLISHED` for event items; `EVENT#<eventId>` for registration items | `START#<time>#<eventId>` for events; `REG#<time>#<registrationId>` for registrations | Public event discovery and event attendee list |
-| GSI2 | `ORGANIZER#<organizerId>` | `CREATED#<time>#<eventId>` | Organizer event list |
+| GSI2 | `ORGANIZER#<ownerId>` | `CREATED#<time>#<eventId>` | Organizer event list |
 
-The index attributes are populated only when the item belongs in the relevant query. When an event is closed or unpublished, remove its public listing attributes. Keep the GSI sort-key formats stable and document timestamp formatting.
+The index attributes are populated only when the item belongs in the relevant query. When an event is closed or unpublished, remove its public listing attributes. The string keys are `gsi1pk`, `gsi1sk`, `gsi2pk` and `gsi2sk`. Times are UTC ISO 8601 with milliseconds and a trailing Z. The UI displays Malaysia time. Event edits compare the stored version, owner and both counters before replacing metadata. This prevents a concurrent edit from losing registrations or check-ins.
 
 GSIs are eventually consistent. Never use a GSI read as the authority for capacity, duplicate-registration or ticket-state decisions.
 
@@ -38,7 +38,7 @@ GSIs are eventually consistent. Never use a GSI read as the authority for capaci
 | Read event / capacity | `GetItem` `EVENT#<eventId>` / `META` | Strong for critical reads |
 | Public event listing | GSI1 `PUBLIC#PUBLISHED` / `START#<time>#<eventId>` | Eventual |
 | Attendees for an event | GSI1 `EVENT#<eventId>` / `REG#<time>#<registrationId>` | Eventual |
-| Organizer event listing | GSI2 `ORGANIZER#<organizerId>` / `CREATED#<time>#<eventId>` | Eventual |
+| Organizer event listing | GSI2 `ORGANIZER#<ownerId>` / `CREATED#<time>#<eventId>` | Eventual |
 | Ticket validation | `GetItem` `TICKET#<tokenHash>` / `META` | Strong |
 | Prevent duplicate registration | Conditional `PutItem` on `EVENT#<eventId>` / `EMAIL#<emailHash>` | n/a (condition) |
 
@@ -49,7 +49,7 @@ If the registration response is lost, the organizer can locate the registration 
 1. Validate event exists and is `PUBLISHED`.
 2. Normalize attendee email consistently (trim and lowercase).
 3. Generate a cryptographically random 128-bit ticket token.
-4. Encode the token as a human-readable Base32 string. The same string is the QR payload and the manual-entry code. Compute the SHA-256 hash of the token for storage.
+4. Encode the token as 26 uppercase Crockford Base32 characters, left padded with zeros. Hash the exact ASCII code to lowercase SHA-256 hex. The same string is the QR payload and the manual-entry code. Compute the SHA-256 hash of the token for storage.
 5. Submit one `TransactWriteItems` call:
    - Update the event item only if `status = PUBLISHED` and `registeredCount < capacity`; increment `registeredCount`.
    - Put the ticket item only if it does not already exist.

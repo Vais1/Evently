@@ -14,7 +14,7 @@ Use its shared foundation tokens as the starting point for color, radius, typogr
 
 Official docs: https://panelui.dev/docs/web
 
-Use Panel UI Web only where a data-rich component materially improves an organizer screen, for example a carefully chosen metric treatment. It is built on shadcn and requires Tailwind CSS 4 plus shadcn theme tokens. It is distinct from `panelui-native`.
+Use Panel UI Web for the read-only RangeMeter on event details and selectively for data-rich organizer views. Its Tailwind 4 utilities scan only the meter package. The shadcn roles inherit Arc tokens without a second reset. It is built on shadcn and requires Tailwind CSS 4 plus shadcn theme tokens. It is distinct from `panelui-native`.
 
 Do not introduce Panel UI for ordinary buttons, forms, menus or dialogs that are already handled by UI Arc.
 

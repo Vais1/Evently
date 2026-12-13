@@ -1,0 +1,20 @@
+{
+  "amazon-dynamodb": "v3",
+  "aws-billing-and-cost-management": "v2",
+  "aws-compute": "v2",
+  "aws-deployment": "v1",
+  "aws-iam": "v3",
+  "aws-investigation": "v1",
+  "aws-networking": "v2",
+  "aws-observability": "v17",
+  "aws-sdk-js-v3-usage": "v2",
+  "aws-security": "v1",
+  "aws-storage": "v2",
+  "configuring-vpc-endpoints-for-private-aws-service-access": "v1",
+  "creating-production-vpc-multi-az": "v1",
+  "estimating-aws-workload-costs": "v1",
+  "securing-s3-buckets": "v1",
+  "setting-up-cloudwatch-observability": "v9",
+  "setting-up-ec2-instance-profiles": "v1",
+  "troubleshooting-application-failures": "v2"
+}

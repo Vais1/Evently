@@ -1,0 +1,91 @@
+import jsQR from "jsqr";
+import { test, expect } from "@playwright/test";
+import { serve } from "@hono/node-server";
+import { DeleteTableCommand } from "@aws-sdk/client-dynamodb";
+import { repository } from "./src/repository";
+import { initLocal } from "./src/db";
+import { createApp } from "./src/app";
+test("guest journey on a narrow screen", async ({ page }) => {
+  const table = `E2E${crypto.randomUUID()}`;
+  const db = await initLocal(table);
+  const repo = repository(db, table);
+  const server = serve({ fetch: createApp(repo).fetch, hostname: "127.0.0.1", port: 4100 });
+  try {
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.goto("/");
+    await expect(page.getByText(/No events/)).toBeVisible();
+    const { eventId } = await repo.create("demo", {
+      title: "Jazz night",
+      venue: "Hall",
+      description: "Live music",
+      capacity: 2,
+      startsAt: "2030-01-01T12:00:00.000Z",
+      endsAt: "2030-01-01T14:00:00.000Z",
+    });
+    await repo.update("demo", eventId, { status: "PUBLISHED" });
+    await page.reload();
+    await page.getByRole("link", { name: /Jazz night/ }).click();
+    await expect(page.getByRole("meter")).toBeVisible();
+    await expect(page.getByRole("meter")).toHaveAttribute("aria-valuetext", "2 of 2");
+    for (const width of [390, 768, 1024, 1440, 360]) {
+      await page.setViewportSize({ width, height: 780 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+        true,
+      );
+    }
+    const submit = page.getByRole("button", { name: "Register", exact: true });
+    await submit.click();
+    await expect(page.getByLabel("Full name")).toBeFocused();
+    await expect(page.getByLabel("Email address")).toHaveAttribute("aria-invalid", "true");
+    async function fill() {
+      await page.getByLabel("Full name").fill("Test Guest");
+      await page.getByLabel("Email address").fill("guest@example.org");
+      await submit.click();
+    }
+    const issued = page.waitForResponse(
+      (response) => response.status() === 201 && response.url().endsWith("/registrations"),
+    );
+    await fill();
+    await expect(page.getByRole("heading", { name: /registered/ })).toBeVisible();
+    const code = await page.locator("code").textContent();
+    expect((await (await issued).json()).ticketCode === code).toBe(true);
+    expect(Boolean(code && code.length === 26 && !page.url().includes(code))).toBe(true);
+    const pixels = await page.locator("svg:has(title)").evaluate(async (svg) => {
+      const img = new Image();
+      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(svg))}`;
+      await img.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 256;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("Canvas unavailable");
+      ctx.drawImage(img, 0, 0, 256, 256);
+      return Array.from(ctx.getImageData(0, 0, 256, 256).data);
+    });
+    expect(jsQR(new Uint8ClampedArray(pixels), 256, 256)?.data === code).toBe(true);
+    await page.emulateMedia({ media: "print" });
+    await expect(page.locator("code")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Print/ })).toBeHidden();
+    await page.emulateMedia({ media: "screen" });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+      true,
+    );
+    await page.reload();
+    await expect(page.locator("code")).toHaveCount(0);
+    await fill();
+    await expect(page.getByText(/already registered/).first()).toBeAttached();
+    await repo.register(eventId, { name: "Last", email: "last@example.org" });
+    await page.getByLabel("Email address").fill("next@example.org");
+    await submit.click();
+    await expect(page.getByRole("alert")).toContainText("capacity");
+    await page.reload();
+    await expect(page.getByText("Event full")).toBeVisible();
+    await expect(submit).toHaveCount(0);
+    await repo.update("demo", eventId, { status: "CLOSED" });
+    await page.reload();
+    await expect(page.getByText(/Registration is closed/)).toBeVisible();
+  } finally {
+    server.close();
+    await db.send(new DeleteTableCommand({ TableName: table }));
+    db.destroy();
+  }
+});

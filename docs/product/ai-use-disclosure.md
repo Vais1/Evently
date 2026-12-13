@@ -12,6 +12,6 @@ The course assignment requires AI tools to be disclosed. Complete this record tr
 |---|---|---|---|
 | ChatGPT | Complete only after use |  |  |
 | Claude Code | Complete only after use |  |  |
-| Other tools | Complete only if used |  |  |
+| OpenAI Codex | Implemented application code, tests, local setup, UI and documentation. Ran automated checks and reviewed screenshots. | 13 December 2026, Milestones 1–3 | Human review pending |
 
 Do not claim that AI-generated code or documentation was independently tested unless the team ran and recorded the tests. Do not use this template to imply a tool was used when it was not.

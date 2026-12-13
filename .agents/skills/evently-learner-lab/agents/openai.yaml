@@ -1,0 +1,3 @@
+interface:
+  display_name: "Evently Learner Lab"
+  short_description: "Check Lab access, quotas, credit and read-only AWS readiness"

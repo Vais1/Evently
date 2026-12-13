@@ -94,11 +94,11 @@ Stateless mode has trade-offs around session revocation and cookie lifetime. Ver
 - Agent Toolkit for AWS (quick start): https://docs.aws.amazon.com/agent-toolkit/latest/userguide/quick-start.html
 - Plugins: https://docs.aws.amazon.com/agent-toolkit/latest/userguide/plugins.html
 - Source (Apache-2.0): https://github.com/aws/agent-toolkit-for-aws
-- Install in Claude Code (this repository already enables it at project scope): `claude plugin install aws-core@claude-plugins-official --scope project`
-- Install in Codex (user-level marketplace step; project scoping not verified): `codex plugin marketplace add aws/agent-toolkit-for-aws`, then `/plugins` and install **aws-core**
-- Skills only, for agents without plugin support: `npx skills add aws/agent-toolkit-for-aws/skills`
-- DynamoDB data-modelling MCP server (optional): https://awslabs.github.io/mcp/servers/dynamodb-mcp-server
-- Terraform MCP: use HashiCorp's server; the awslabs Terraform server is superseded.
+- [CLI setup wizard](https://docs.aws.amazon.com/cli/latest/reference/configure/agent-toolkit.html) and [skill management](https://docs.aws.amazon.com/cli/latest/reference/agent-toolkit/) — project uses a pinned selection staged with add-skill. Do not run the all-agent wizard over this configuration.
+- [Windows AWS CLI installation](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html), [temporary environment credentials](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-envvars.html), [STS identity](https://docs.aws.amazon.com/cli/latest/reference/sts/get-caller-identity.html).
+- [AWS MCP setup and SigV4](https://docs.aws.amazon.com/agent-toolkit/latest/userguide/getting-started-aws-mcp-server.html), [MCP Proxy for AWS](https://github.com/aws/mcp-proxy-for-aws), [proxy releases](https://github.com/aws/mcp-proxy-for-aws/releases), [IAM troubleshooting](https://docs.aws.amazon.com/agent-toolkit/latest/userguide/security_iam_troubleshoot.html).
+- [uv installation](https://docs.astral.sh/uv/getting-started/installation/), [Terraform binary and checksums](https://developer.hashicorp.com/terraform/install), [AWS provider](https://registry.terraform.io/providers/hashicorp/aws/latest/docs).
+- [PowerShell encrypted credentials on Windows](https://learn.microsoft.com/powershell/module/microsoft.powershell.utility/export-clixml), [Claude Code MCP](https://code.claude.com/docs/en/mcp), [Codex MCP](https://developers.openai.com/codex/mcp/).
 - AWS Academy Learner Lab: constraints and our checklist in [infrastructure/learner-lab.md](infrastructure/learner-lab.md).
 
 ## Agent documentation

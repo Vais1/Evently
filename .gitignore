@@ -28,3 +28,27 @@ Thumbs.db
 
 # Python
 __pycache__/
+
+.tanstack/
+*.log
+test-results/
+
+# Local AWS catalogue copies installed from scripts/aws/skills.json
+/.claude/skills/aws-*/
+/.agents/skills/aws-*/
+/.claude/skills/amazon-dynamodb/
+/.agents/skills/amazon-dynamodb/
+/.claude/skills/configuring-vpc-endpoints-for-private-aws-service-access/
+/.agents/skills/configuring-vpc-endpoints-for-private-aws-service-access/
+/.claude/skills/creating-production-vpc-multi-az/
+/.agents/skills/creating-production-vpc-multi-az/
+/.claude/skills/estimating-aws-workload-costs/
+/.agents/skills/estimating-aws-workload-costs/
+/.claude/skills/securing-s3-buckets/
+/.agents/skills/securing-s3-buckets/
+/.claude/skills/setting-up-cloudwatch-observability/
+/.agents/skills/setting-up-cloudwatch-observability/
+/.claude/skills/setting-up-ec2-instance-profiles/
+/.agents/skills/setting-up-ec2-instance-profiles/
+/.claude/skills/troubleshooting-application-failures/
+/.agents/skills/troubleshooting-application-failures/

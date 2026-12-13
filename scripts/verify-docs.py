@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Documentation integrity check. Exit 1 on any failure."""
+import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -29,13 +31,17 @@ mmds = {p.stem for p in (root / "diagrams/source").glob("*.mmd")}
 if len(pngs) != 10 or pngs != mmds:
     errors.append(f"diagrams: expected 10 matching png/mmd pairs, got png={len(pngs)} mmd={len(mmds)}")
 
-# skill copies identical and frontmatter present
-a, b = (root / ".claude/skills/evently-project/SKILL.md"), (root / ".agents/skills/evently-project/SKILL.md")
-if a.is_file() and b.is_file():
-    if a.read_bytes() != b.read_bytes():
-        errors.append("skill copies differ: .claude/ and .agents/ evently-project/SKILL.md")
-    if not a.read_text(encoding="utf-8").startswith("---\nname: evently-project\ndescription:"):
-        errors.append("SKILL.md frontmatter malformed")
+# Check every project-owned skill, including UI metadata and supporting files.
+for name in ("evently-project", "evently-learner-lab", "evently-aws-infrastructure"):
+    copies = []
+    for agent in (".claude", ".agents"):
+        directory = root / agent / "skills" / name
+        files = {p.relative_to(directory): p.read_bytes() for p in directory.rglob("*") if p.is_file()}
+        copies.append(files)
+        if not files.get(Path("SKILL.md"), b"").startswith(f"---\nname: {name}\ndescription:".encode()):
+            errors.append(f"{agent}/skills/{name}: missing or malformed SKILL.md")
+    if copies[0] != copies[1]:
+        errors.append(f"skill copies differ: {name}")
 
 # CLAUDE.md must import AGENTS.md
 if (root / "CLAUDE.md").is_file() and "@AGENTS.md" not in (root / "CLAUDE.md").read_text(encoding="utf-8"):
@@ -51,7 +57,21 @@ stale = re.compile(r"`(?:references/|PROMPTS/)|\b(?:PROJECT-BRIEF|ASSIGNMENT-REQ
                    r"UI-DESIGN-SYSTEM|UI-ARCHITECTURE|REPOSITORY-STRUCTURE|COMPONENT-MAP|COST-AND-OPERATIONS)\.md")
 link = re.compile(r"!?\[[^\]]*\]\(([^)\s]+)\)")
 tick = re.compile(r"`((?:docs|diagrams|scripts|\.claude|\.agents)/[A-Za-z0-9_./-]+\.[a-z]+)`")
-md_files = [p for p in root.rglob("*.md") if ".git" not in p.parts]
+# Prune pnpm dependency trees before walking their symlinked packages.
+catalogue = json.loads((root / "scripts/aws/skills.json").read_text(encoding="utf-8"))
+md_files = []
+for directory, dirs, files in os.walk(root):
+    dirs[:] = [d for d in dirs if d not in {".git", "node_modules"}]
+    # The AWS CLI installs upstream manuals with paths relative to their own bundles.
+    if Path(directory) in (root / ".claude/skills", root / ".agents/skills"):
+        dirs[:] = [d for d in dirs if d not in catalogue]
+    for name in files:
+        path = Path(directory) / name
+        if path.suffix.lower() == ".md":
+            md_files.append(path)
+        elif path.suffix.lower() in {".pdf", ".docx", ".doc"}:
+            errors.append(f"forbidden file: {path.relative_to(root)}")
+
 for md in md_files:
     text = md.read_text(encoding="utf-8")
     rel = md.relative_to(root)
@@ -66,10 +86,6 @@ for md in md_files:
     if rel.as_posix() not in ("scripts/verify-docs.py", "CHANGELOG.md") and stale.search(text):
         m = stale.search(text)
         errors.append(f"{rel}: stale reference {m.group(0)!r}")
-
-# no binary office docs
-for ext in ("pdf", "docx", "doc"):
-    errors += [f"forbidden file: {p.relative_to(root)}" for p in root.rglob(f"*.{ext}") if ".git" not in p.parts]
 
 if errors:
     print("\n".join(errors))
