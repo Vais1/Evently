@@ -33,13 +33,29 @@ Windows encrypts the three SecureString fields with current-user DPAPI in `%LOCA
 
 ## Agent and tool setup verified locally on 13 December 2026
 
-AWS CLI 2.43.7 was installed per-user with the signed AWS Windows installer. Terraform 1.17.3 for windows_amd64 was checked against HashiCorp SHA256SUMS. The standalone uv and uvx 0.13.15 are in `%USERPROFILE%\.local\bin`. An existing Hermes 0.12.3 installation may still resolve first outside the launcher. The launcher explicitly prefers the standalone binaries. No Terraform stack is present yet.
+AWS CLI 2.43.7 was installed per-user with the signed AWS Windows installer. Terraform 1.17.3 for windows_amd64 was checked against HashiCorp SHA256SUMS. The standalone uv and uvx 0.13.15 are in `%USERPROFILE%\.local\bin`. An existing Hermes 0.12.3 installation may still resolve first outside the launcher. The launcher explicitly prefers the standalone binaries. Both Terraform stacks support [offline validation](terraform.md). No AWS deployment has been verified.
 
 Codex 0.177.4 reads `.codex/config.toml` in this trusted workspace. Start it at the project root. The single server aws-mcp starts the same PowerShell script in Proxy mode. Signing and workload region are us-east-1. The endpoint is https://aws-mcp.us-east-1.api.aws/mcp. With a saved session the launcher requires SigV4. Without one it isolates other credential sources and uses --skip-auth. Both modes require --read-only. The official mcp-proxy-for-aws-cli is pinned to 1.8.0 because 2.0.1 rejected the Codex initialize handshake. Recheck tool discovery before changing it. The installed AWS Core plugin remains cached and disabled here to avoid duplicate servers.
 
 The CLI setup wizard targets global installations. Instead, [Install-Skills.ps1](../../scripts/aws/Install-Skills.ps1) runs targeted add-skill commands under an isolated home, verifies the pinned [manifest](../../scripts/aws/skills.json) and copies only those skills into local project skill directories. Rerun with `pwsh -NoProfile -File .\scripts\aws\Install-Skills.ps1` after cloning. Existing differences stop verification. Official copies are ignored by Git. Project skills evently-project, evently-learner-lab and evently-aws-infrastructure remain versioned and synchronized.
 
 Use the catalogue for guidance only. Multi-AZ examples often introduce NAT and private subnets. Instance profile examples create roles, DynamoDB examples can launch benchmarks and cost guides may query paid services. None of these actions is authorized. Use two public subnets, gateway endpoints, native Node and systemd, the approved Terraform design and the assignment cost model.
+
+## Refreshing credentials from the browser
+
+With the Lab page open in a Chromium browser and the AWS Details panel showing the AWS CLI block, `scripts/aws/Import-LabSession.ps1 -ProcessId PID -WindowId HWND -Mode Import` reads the three values through cua-driver and writes the same DPAPI record as Connect. It prints no values. Run it without `-Mode Import` to list the panel's buttons, and use `-Click TOKEN` to press Aws Details and Show. Then run Inspect.
+
+## Verified in our Lab on 14 December 2026
+
+| Topic | Observed |
+|---|---|
+| Regions | The Lab page permits us-east-1 and us-west-2. Reads in ap-southeast-1 were denied. us-east-1 is used. |
+| IAM | Operator role voclabs. LabInstanceProfile contains LabRole. Policy simulation allowed DynamoDB, S3, SSM parameter and log actions for LabRole. No role can be created. |
+| Limits | Instance types up to large, at most 9 running instances and 32 vCPUs. Domain registration is not allowed. |
+| Explicit deny | `s3:GetBucketObjectLockConfiguration` (service control policy). See [terraform.md](terraform.md#release-procedure). |
+| Network | Default VPC only before deployment. t3a.small offered in us-east-1a, b, c, d and f. |
+| Session end | The Lab page states that running instances are stopped and restarted next session. An Auto Scaling group may replace stopped instances, and the load balancer keeps billing. Re-check at each session start. |
+| Credit | US$5.60 of US$50 used before Evently resources, with a reporting delay of 8 to 12 hours. Four unrelated instances run in the account and also consume credit. |
 
 ## Evidence and outstanding checks
 

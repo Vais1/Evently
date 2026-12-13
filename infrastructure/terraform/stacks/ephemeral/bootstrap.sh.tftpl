@@ -1,0 +1,93 @@
+#!/bin/bash
+set -euo pipefail
+umask 027
+export AWS_DEFAULT_REGION=us-east-1
+export AWS_RETRY_MODE=standard AWS_MAX_ATTEMPTS=6
+systemctl enable --now amazon-ssm-agent
+dnf install -y amazon-cloudwatch-agent
+groupadd --system evently
+for service in web api; do
+  useradd --system --gid evently --no-create-home --home-dir /opt/evently --shell /sbin/nologin "evently-$service"
+done
+install -d -m 0750 -o root -g evently /opt/evently /var/log/evently
+install -d -m 0700 /etc/evently
+aws s3 cp 's3://${bucket}/releases/${version}/evently.tar.gz' /var/tmp/evently.tar.gz --only-show-errors
+echo '${sha256}  /var/tmp/evently.tar.gz' | sha256sum --check
+tar -xzf /var/tmp/evently.tar.gz -C /opt/evently --no-same-owner
+chgrp -R evently /opt/evently
+chmod -R g+rX,o-rwx /opt/evently
+chmod 0750 /opt/evently/bin/node
+
+# No secret passes through Terraform, user data or command arguments.
+aws ssm get-parameter --name /evently/runtime --with-decryption --query Parameter.Value --output text | python3 -c '
+import sys,json
+params=json.load(sys.stdin)
+for key in ("GOOGLE_CLIENT_ID","GOOGLE_CLIENT_SECRET","BETTER_AUTH_SECRET","ORGANIZER_EMAILS"):
+    value=params[key]
+    if not isinstance(value,str) or not value or any(c in value for c in ("\n","\r","\0",chr(39))):
+        raise SystemExit("Invalid runtime parameter field")
+    print(key+"="+chr(39)+value+chr(39))
+' > /etc/evently/api.env
+chmod 0600 /etc/evently/api.env
+cat >> /etc/evently/api.env <<'ENV'
+EVENTLY_BUCKET=${bucket}
+EVENTLY_STORAGE=aws
+APP_ORIGIN=https://${domain}
+ENV
+
+for service in web api; do
+  command="server.mjs"
+  extra="IPAddressDeny=169.254.169.254/32"
+  if [ "$service" = api ]; then
+    command="--conditions=evently-build dist/index.js"
+    extra="EnvironmentFile=/etc/evently/api.env"
+  fi
+  cat > "/etc/systemd/system/evently-$service.service" <<UNIT
+[Unit]
+Description=Evently $service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=evently-$service
+Group=evently
+WorkingDirectory=/opt/evently/apps/$service
+Environment=NODE_ENV=production
+$extra
+ExecStart=/opt/evently/bin/node $command
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=25
+NoNewPrivileges=yes
+UMask=0077
+ProtectProc=invisible
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+StandardOutput=append:/var/log/evently/$service.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+done
+cat > /etc/logrotate.d/evently <<'ROTATE'
+/var/log/evently/*.log {
+  size 10M
+  rotate 3
+  copytruncate
+  missingok
+  notifempty
+}
+ROTATE
+cat > /etc/evently/cloudwatch.json <<'JSON'
+{"logs":{"logs_collected":{"files":{"collect_list":[
+  {"file_path":"/var/log/evently/web.log","log_group_name":"/evently/web","log_stream_name":"{instance_id}"},
+  {"file_path":"/var/log/evently/api.log","log_group_name":"/evently/api","log_stream_name":"{instance_id}"}
+]}}}}
+JSON
+systemctl daemon-reload
+systemctl enable --now evently-api evently-web
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s -c file:/etc/evently/cloudwatch.json
+curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:4000/api/health
+curl --fail --retry 10 --retry-connrefused --retry-delay 2 http://127.0.0.1:3000/healthz

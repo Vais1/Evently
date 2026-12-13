@@ -35,3 +35,22 @@ export function validate({ name, email }: Guest) {
         : undefined,
   };
 }
+
+export type ManagedEvent = PublicEvent & {
+  status: "DRAFT" | "PUBLISHED" | "CLOSED";
+  checkedInCount: number;
+  version: number;
+};
+export type Attendee = {
+  registrationId: string;
+  attendeeName: string;
+  email: string;
+  registeredAt: string;
+  status: "REGISTERED" | "CHECKED_IN";
+  checkedInAt?: string;
+};
+
+export type Admission = Pick<Attendee, "registrationId" | "attendeeName"> & {
+  status: "CHECKED_IN";
+  checkedInAt: string;
+};

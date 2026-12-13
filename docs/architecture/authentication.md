@@ -11,7 +11,11 @@
 
 The architecture uses Better Auth stateless session management so it does not need a separate authentication database. Better Auth documents database-less mode using signed/encrypted cookie session data.
 
-Implementation must verify the exact options for the installed Better Auth version. Do not copy configuration from an outdated blog or beta docs without checking the current stable documentation.
+The API uses Better Auth 1.7.30 with no external session database. OAuth state lives in a cookie. The one-hour encrypted JWE session is HttpOnly and SameSite=Lax with automatic refresh disabled. Production requires HTTPS and Secure cookies. Provider account cookie storage is disabled. Instances need identical configuration. Sign-out clears the browser session. An already copied stateless session may work until expiry. Removing an allowlist entry on every instance denies subsequent protected calls. Secret rotation invalidates sessions globally.
+
+Register the exact Google web callback at `http://localhost:3000/api/auth/callback/google` in development. Use the matching HTTPS origin and callback in production. Configure APP_ORIGIN without a trailing slash, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, a random BETTER_AUTH_SECRET of at least 32 bytes and comma-separated ORGANIZER_EMAILS. Restart after configuration changes. Without local credentials the organizer flow reports unavailable. Tests substitute only the upstream token exchange and user profile. No production login bypass exists.
+
+The server hashes the trimmed lowercase verified Google email (SHA-256 hex) for ownerId so ownership survives sign-in on different hosts. An email change requires an explicit migration. Organizer mutations require the exact canonical Origin header.
 
 ## Authorization
 
@@ -44,3 +48,5 @@ Never rely on hidden buttons or route guards in the React UI as the security bou
 - HTTPS domain and ACM certificate.
 
 These are deployment prerequisites, not values to invent or commit.
+
+The built local web proxy forwards OAuth redirects to the browser with their original Set-Cookie headers. Browser tests intercept Google authorization and simulate the external provider response. The actual callback passes through the application and issues the session cookie. The test does not contact Google. An expired or denied protected request clears the visible workspace. Unsaved event details prompt before navigation.

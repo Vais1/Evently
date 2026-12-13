@@ -1,6 +1,10 @@
-import { Hono, type Context } from "hono";
+import { storage, withBanner } from "./storage.js";
+import { configureAuth } from "./auth.js";
+import { organizers } from "./organizer.js";
+import { fail, type Env } from "./errors.js";
+import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
-import { validate, type Health, type ApiError } from "@evently/shared";
+import { validate, type Health } from "@evently/shared";
 import { database } from "./db.js";
 import { repository, summary } from "./repository.js";
 const conflicts = {
@@ -10,27 +14,48 @@ const conflicts = {
     "This email is already registered. If you lost your ticket, contact the organizer.",
   CONFLICT: "Event details changed. Refresh the page to try again.",
 };
-type Env = { Variables: { requestId: string } };
-function fail(c: Context<Env>, status: 400 | 404 | 409 | 413 | 500, code: string, message: string) {
-  return c.json(
-    { error: { code, message, requestId: c.get("requestId") } } satisfies ApiError,
-    status,
-  );
-}
-export function createApp(repo = repository(database())) {
+export function createApp(
+  repo = repository(database()),
+  security = configureAuth(),
+  store = storage(),
+) {
   const app = new Hono<Env>();
   app.use("*", async (c, next) => {
     const requestId = crypto.randomUUID();
     c.set("requestId", requestId);
     c.header("Cache-Control", "no-store");
+    c.header("Referrer-Policy", "no-referrer");
+    c.header("X-Content-Type-Options", "nosniff");
     c.header("X-Request-Id", requestId);
     await next();
-    console.info(JSON.stringify({ requestId, method: c.req.method, status: c.res.status }));
+    console.info(
+      JSON.stringify({
+        requestId,
+        method: c.req.method,
+        status: c.res.status,
+        category: c.res.status >= 500 ? "server" : c.res.status >= 400 ? "request" : "ok",
+      }),
+    );
   });
   app.onError((_, c) =>
     fail(c, 500, "SERVER_ERROR", "Unable to complete the request. Please try again."),
   );
   app.notFound((c) => fail(c, 404, "NOT_FOUND", "Page not found."));
+  app.on(["POST", "GET"], ["/api/auth/*"], async (c) => {
+    if (!security) return fail(c, 503, "AUTH_SETUP", "Organizer sign-in is not configured.");
+    if (
+      ![
+        "/api/auth/sign-in/social",
+        "/api/auth/callback/google",
+        "/api/auth/sign-out",
+        "/api/auth/get-session",
+        "/api/auth/error",
+      ].includes(c.req.path)
+    )
+      return fail(c, 404, "NOT_FOUND", "Page not found.");
+    return security.auth.handler(c.req.raw);
+  });
+  app.route("/api/organizer", organizers(repo, security, store));
   app.get("/api/health", (c) => c.json({ ok: true } satisfies Health));
   app.use("/api/events/*", async (c, next) => {
     if (new URL(c.req.url).search)
@@ -42,12 +67,18 @@ export function createApp(repo = repository(database())) {
       return fail(c, 400, "INVALID_ID", "Invalid event ID.");
     return next();
   });
-  app.get("/api/events", async (c) => c.json((await repo.published()).map(summary)));
+  app.get("/api/events", async (c) =>
+    c.json(
+      await Promise.all(
+        (await repo.published()).map((item) => withBanner(summary(item), item.bannerKey, store)),
+      ),
+    ),
+  );
   app.get("/api/events/:eventId", async (c) => {
     const item = await repo.event(c.req.param("eventId"));
     if (item?.status !== "PUBLISHED")
       return fail(c, 404, "UNAVAILABLE", "Registration is closed or this event is unavailable.");
-    return c.json(summary(item));
+    return c.json(await withBanner(summary(item), item.bannerKey, store));
   });
   app.post(
     "/api/events/:eventId/registrations",

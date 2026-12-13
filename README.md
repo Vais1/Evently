@@ -6,25 +6,33 @@ Attendees browse published events, register with a name and email (no account), 
 
 ## Status
 
-Milestones 1–3 run locally. Organizer authentication, organizer screens, S3 and deployment remain future work. See [verification evidence](docs/delivery/testing-and-evidence.md).
+The attendee and organizer applications, native local tests, release packager and Terraform stacks are implemented. [Local evidence](docs/delivery/testing-and-evidence.md) is separate from live Google, AWS and coursework verification.
 
 ## Local development
 
-Install Node 24 LTS, pnpm 10.18.0 and Docker with Compose. Start Docker, then run from the repository root.
+On Windows use Node 24 LTS, pnpm 10.18.0 and PowerShell 7. In the first terminal run the following from the checkout.
 
-```sh
+```powershell
 pnpm install --frozen-lockfile
+pnpm db
+```
+
+Keep that process open. The first run downloads Amazon Corretto 21 and DynamoDB Local v3 from official distribution endpoints and verifies SHA-256 checksums. The tools and persistent development data live under %LOCALAPPDATA%\Evently\native. Stop Java with Ctrl+C. The local service has no authentication and listens on port 8000 across interfaces. Block inbound traffic at the host firewall, decline public network sharing and use only synthetic records.
+
+In a second terminal run the following commands.
+
+```powershell
 pnpm local
 pnpm dev
 ```
 
-Open [Evently](http://localhost:3000). Choose a sample event and register with synthetic details. Print the ticket or save it as PDF before leaving the confirmation screen. Reloading clears the code. No ticket is sent by email.
+The first command initializes EventlyData and seeds missing demo events. Open [Evently](http://localhost:3000). Search by event or venue and use Open spots only to hide full events. Save the QR and code as a PNG, print the ticket or save a PDF before leaving. For a lost ticket the owner verifies the attendee and checks them in from the attendee list. No token recovery by email is offered.
 
-DynamoDB Local binds to loopback on port 8000 and loses its in-memory data when stopped. Run `pnpm local` again after restarting. Seeding skips existing demo IDs. The API defaults to local storage without AWS credentials. Optional port overrides go in `apps/api/.env` as shown in `.env.example`. Match the Docker port if changing it. Only an explicit `EVENTLY_STORAGE=aws` selects the SDK credential chain for deployment. Leave it unset locally.
+For [organizer sign-in](http://localhost:3000/organizer) configure a Google web client following [authentication](docs/architecture/authentication.md). Supply the settings from .env.example in the API process environment or use the ignored apps/api/.env for local application settings. Never put AWS credentials there. Demo events belong to a separate seed owner. Create your own drafts to manage them. Filter the dashboard by status, open details to publish or use the Check-in shortcut. In Attendees, the Waiting filter shows guests yet to arrive. CSV export always includes the whole event. Local mode has no S3 account access. The browser suite exercises uploads and downloads using a disposable HTTP test service.
 
-Vite forwards browser API calls to Hono. SSR uses the same loopback origin directly. The optional server environment variable `API_ORIGIN` overrides that origin for isolated tests. Health checks are [web](http://localhost:3000/healthz) and [API](http://127.0.0.1:4000/api/health).
+The web server uses port 3000 and Hono uses port 4000. The local proxy forwards /api requests. SSR uses the API directly. To change the local DB port set DYNAMODB_LOCAL_PORT in both terminals before running the commands. Keep EVENTLY_STORAGE unset locally. [Web health](http://localhost:3000/healthz) and [API health](http://127.0.0.1:4000/api/health) are independent.
 
-See [workspace commands](AGENTS.md#commands) for verification. After building, use separate terminals for `pnpm --filter @evently/api start` and `pnpm --filter @evently/web preview` with development servers stopped. Preview is for local inspection.
+See [workspace commands](AGENTS.md#commands) for the checks. Stop development servers before `pnpm build` and `pnpm start`. The latter runs the actual compiled applications, with a local API proxy unless NODE_ENV is production. The [release and infrastructure runbook](docs/infrastructure/terraform.md) covers Linux packaging, systemd and offline Terraform checks.
 
 ## Stack
 

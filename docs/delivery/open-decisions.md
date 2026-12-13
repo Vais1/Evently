@@ -26,23 +26,33 @@ The team uses an AWS Academy Learner Lab; see [../infrastructure/learner-lab.md]
 | LL-3 | HTTPS with ACM on a team domain before OAuth | ACM and domain availability in the lab are unverified | Verify in the lab. If unavailable, record the limitation and a fallback (decision needed from the team) |
 | LL-4 | Remote or single-operator Terraform state | Credentials rotate each session | Keep local state with one operator, outside Git |
 
+### Resolved on 14 December 2026
+
+| # | Decision | Basis |
+|---|---|---|
+| LL-1 | Use the existing LabInstanceProfile (LabRole). Scoped application policies cannot be demonstrated. | User instruction to adapt to Lab restrictions, then approval of the exact compute plan |
+| LL-2 | Stop-work ceiling stays US$20 (remaining Lab credit was higher) | AWS Academy display |
+| LL-3 | `evently.awaisg.dev` with a free ACM certificate, DNS-only records in the owner's Cloudflare zone | User choice; certificate issued |
+| LL-4 | Local state, single operator, in `%LOCALAPPDATA%\Evently\tfstate` | Outside Git and OneDrive |
+
+The persistent bucket is created outside Terraform because of a Lab deny. See [terraform.md](../infrastructure/terraform.md#release-procedure). Organizer allowlist and Google test user: the owner's chosen Gmail account. Google Cloud project `evently-517617`, consent screen External in Testing mode.
+
 ### Local preflight on 13 December 2026
 
 Codex discovered the selected skills and read-only AWS MCP catalogue. An unsigned regional query succeeded. No active Lab session was available to verify the operator identity, effective permissions, credit or Region. LL-1 to LL-4 remain open. See the [Lab runbook](../infrastructure/learner-lab.md). No architecture change is approved by the tooling setup.
 
-## Implementation-level choices to verify
+## Milestones 3–7 decisions and outstanding verification
 
-- Better Auth version and QR camera scanning remain open. The verified local choices are in [testing evidence](testing-and-evidence.md).
-- Better Auth stateless Google OAuth cookie settings for the installed version.
-- Final banner dimension/format validation and presigned URL expiry.
-- Final log retention and dashboard detail.
+Better Auth 1.7.30 uses one-hour encrypted sessions and a server allowlist. Verify the real Google redirect behind the ALB. The qr-scanner browser decoder has a manual fallback. Test physical cameras over HTTPS. Banners must decode as JPEG/PNG within 5 MiB and 16 megapixels. Signed links last five minutes. Terraform defines two seven-day log groups, a dashboard and two alarms. Confirm runtime IAM permissions and log delivery in the Lab.
+
+The ephemeral stack models LL-1 as a gated profile lookup. This proposal creates no IAM identities. It requires separate approval and verified LabRole permissions before any real deployment. A passing mock plan grants no approval.
 
 ## Milestone 1–3 clarifications
 
-- The agreed design uses `ownerId`. The data model previously said `organizerId`. The repository and model now follow the agreed design with one owner field. The organizer session will supply its value in Milestone 4.
+- The agreed design uses `ownerId`. The data model previously said `organizerId`. The repository and model now follow the agreed design with one owner field. The verified organizer email now determines its value.
 - The public API exposes only published events. Closed and missing detail links therefore share an unavailable screen. Registration against a closed event still returns 409.
 - The UI guide initially reserved Panel UI Web for organizer screens. The explicit request to use both systems in the attendee flow extends that selection to the read-only capacity meter. Arc owns common controls.
-- Ticket confirmation replaces the full detail view in memory. A permanent ticket URL would conflict with one-time issuance. New organizer uploads remain Milestone 5 work.
+- Ticket confirmation replaces the full detail view in memory. A permanent ticket URL would conflict with one-time issuance. Lost-ticket check-in uses the organizer-only registration reference.
 
 ## Decision process
 

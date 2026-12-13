@@ -59,3 +59,9 @@ The workspace lockfile pins the resolved dependency tree. React and React DOM 19
 Arc [Input](https://uiarc.dev/components/input) and [Button](https://uiarc.dev/components/button) are copied from the public registry with foundation CSS, motion tokens and Motion 15.0.2. [Panel UI Web](https://panelui.dev/docs/web/installation) 0.21.0 provides the capacity meter. Tailwind CSS and its Vite plugin 4.3.5 compile its utilities. Tabler React 3.58.0 supplies per-icon modules. [qrcode.react](https://github.com/zpao/qrcode.react) 4.2.0 renders a local SVG without transmitting the ticket to an image service. jsQR is test-only.
 
 Shared TypeScript validation runs at the API boundary and in the form. The workspace uses Node's test runner with tsx, Playwright Chromium for browser coverage and Biome for formatting and lint.
+
+## Organizer and release dependencies
+
+Better Auth 1.7.30 provides Google OAuth and encrypted sessions. qr-scanner 1.4.2 is loaded on demand and decodes camera frames locally. Sharp 0.35.6 decodes and re-encodes banners. AWS SDK v3 S3 and the request presigner handle private objects. The Node adapter serves built static files and delegates rendering to TanStack Start. The API process remains independent.
+
+The public and organizer routes use locally bundled DM Sans Variable. The Vite build includes the selected Tabler modules in server output. Build-only plugins and the full icon package are no longer direct production dependencies. The operator backup utility uses the STS SDK for an explicit account check.

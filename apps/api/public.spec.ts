@@ -6,6 +6,8 @@ import { repository } from "./src/repository";
 import { initLocal } from "./src/db";
 import { createApp } from "./src/app";
 test("guest journey on a narrow screen", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(error.name));
   const table = `E2E${crypto.randomUUID()}`;
   const db = await initLocal(table);
   const repo = repository(db, table);
@@ -24,6 +26,10 @@ test("guest journey on a narrow screen", async ({ page }) => {
     });
     await repo.update("demo", eventId, { status: "PUBLISHED" });
     await page.reload();
+    await page.getByLabel("Search events or venues").fill("missing");
+    await expect(page.getByText("No matching events")).toBeVisible();
+    await page.getByRole("button", { name: "Clear filters" }).click();
+    await page.getByLabel("Search events or venues").fill("Hall");
     await page.getByRole("link", { name: /Jazz night/ }).click();
     await expect(page.getByRole("meter")).toBeVisible();
     await expect(page.getByRole("meter")).toHaveAttribute("aria-valuetext", "2 of 2");
@@ -62,6 +68,17 @@ test("guest journey on a narrow screen", async ({ page }) => {
       return Array.from(ctx.getImageData(0, 0, 256, 256).data);
     });
     expect(jsQR(new Uint8ClampedArray(pixels), 256, 256)?.data === code).toBe(true);
+    const saving = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save ticket", exact: true }).click();
+    const saved = await saving;
+    const { default: sharp } = await import("sharp");
+    const png = await sharp(await saved.path())
+      .ensureAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+    expect(
+      jsQR(new Uint8ClampedArray(png.data), png.info.width, png.info.height)?.data === code,
+    ).toBe(true);
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("code")).toBeVisible();
     await expect(page.getByRole("button", { name: /Print/ })).toBeHidden();
@@ -80,9 +97,14 @@ test("guest journey on a narrow screen", async ({ page }) => {
     await page.reload();
     await expect(page.getByText("Event full")).toBeVisible();
     await expect(submit).toHaveCount(0);
+    await page.goto("/");
+    await page.getByLabel("Open spots only").check();
+    await expect(page.getByText("No matching events")).toBeVisible();
+    await page.goto(`/events/${eventId}`);
     await repo.update("demo", eventId, { status: "CLOSED" });
     await page.reload();
     await expect(page.getByText(/Registration is closed/)).toBeVisible();
+    expect(errors).toEqual([]);
   } finally {
     server.close();
     await db.send(new DeleteTableCommand({ TableName: table }));

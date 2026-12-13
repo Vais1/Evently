@@ -34,6 +34,7 @@ Mount Better Auth through Hono using the raw Web `Request` object. Confirm the c
 
 | Method | Path | Purpose |
 |---|---|---|
+| GET | `/api/organizer/session` | Current verified allowlisted email |
 | GET | `/api/organizer/events` | List events owned by organizer |
 | POST | `/api/organizer/events` | Create draft event |
 | GET | `/api/organizer/events/:eventId` | Read owned event |
@@ -44,6 +45,8 @@ Mount Better Auth through Hono using the raw Web `Request` object. Confirm the c
 | POST | `/api/organizer/events/:eventId/banner` | Validate and upload banner |
 
 Every organizer route requires a valid organizer session, email allowlist membership and event ownership where an event ID is present.
+
+Use UTC ISO timestamps with milliseconds and Z. Creation accepts title, description, venue, startsAt, endsAt and positive integral capacity. PATCH includes the current version and editable fields or status. Events move from DRAFT to PUBLISHED to CLOSED. Stale updates and capacity below registration count return 409. Closed event details are read-only. POST banner accepts raw image bytes with image/jpeg or image/png. A banner request can send If-Match with the quoted event version. A mismatch returns 409 before upload. POST exports takes an empty body and returns url and count for the entire event. Hono compares unique registration and checked-in totals against the latest base event. A mismatch returns 409 SYNCING before creating a file. Retry after index propagation.
 
 ## Registration request and result
 
@@ -56,6 +59,10 @@ Successful response contains the registration reference, event summary, human-re
 ## Check-in request and result
 
 The organizer submits the ticket code/token and event ID. The API hashes the token, verifies the event relationship and executes the atomic ticket/event counter transaction.
+
+A successful admission returns status, attendeeName, registrationId and checkedInAt to the owning organizer. Manual codes tolerate spaces, hyphens and lowercase input. The QR and ticket still contain the exact issued code.
+
+For lost tickets, find the registration by name or email, verify identity and submit registrationId instead of ticketCode. The server rechecks event ownership, resolves the internal key through GSI1 and verifies the base ticket before the same conditional transaction. The attendee list excludes hashes and index attributes. New registrations can require a refresh during GSI propagation.
 
 Results must distinguish:
 - checked in now;

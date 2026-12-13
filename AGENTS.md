@@ -30,7 +30,7 @@ Superseded and not to be used: an earlier 41-page Evently draft and the earlier 
 
 ### Repository state
 
-The pnpm workspace contains the public attendee flow and DynamoDB repositories. Inspect the tree and history before extending them. Terraform remains a later milestone.
+The workspace includes public and organizer flows, a native local database launcher, tests, release tooling and two Terraform stacks. Inspect the current tree and history before changes. Keep local development native.
 
 The project skill `evently-project` is kept as two identical copies, `.claude/skills/evently-project/` (Claude Code) and `.agents/skills/evently-project/` (Codex and other `.agents`-aware tools). Edit both together.
 
@@ -38,14 +38,15 @@ The project skill `evently-project` is kept as two identical copies, `.claude/sk
 
 ## Commands
 
-Use Node 24 LTS, pnpm 10.18.0 and Docker Compose. Run from the repository root.
+Use Node 24 LTS, pnpm 10.18.0 and PowerShell 7 on Windows. Run from the repository root.
 
 - `pnpm install --frozen-lockfile` installs the workspace.
-- `pnpm local` starts in-memory DynamoDB Local and seeds missing example events. Keep Docker running for tests.
+- `pnpm db` runs native DynamoDB Local v3 using a checksum-verified Corretto 21 distribution. Leave it running. In another terminal `pnpm local` initializes the table and seeds missing demo events.
 - `pnpm dev` runs both servers. Web uses port 3000 and API uses port 4000.
 - `pnpm format` writes formatting. Verify with `pnpm format:check`, `pnpm lint` and `pnpm typecheck`.
 - `pnpm test` runs Node unit and DynamoDB Local integration tests.
 - `pnpm build` builds both applications. Install Chromium once with `pnpm exec playwright install chromium`, then run `pnpm e2e` after building. Tests use ports 3100 and 4100 and disposable local tables.
+- `pnpm start` runs the compiled servers. `pnpm release` builds and packs the Linux x64 archive with Python 3.12+. Follow docs/infrastructure/terraform.md for offline validation.
 - `python scripts/verify-docs.py` checks documentation integrity.
 
 ## 3. Fixed stack

@@ -52,3 +52,7 @@ test-results/
 /.agents/skills/setting-up-ec2-instance-profiles/
 /.claude/skills/troubleshooting-application-failures/
 /.agents/skills/troubleshooting-application-failures/
+
+*.tfplan
+*.tfvars.json
+*.plan

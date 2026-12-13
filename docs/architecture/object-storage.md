@@ -13,6 +13,10 @@ One private S3 general-purpose bucket stores event banners, attendance CSV expor
 | `backups/{timestamp}/` | Compressed logical DynamoDB backup | Restricted backup/restore process |
 | `releases/{version}/` | Versioned application release artifacts | EC2 launch role read-only |
 
+## Implementation
+
+Hono accepts raw JPEG and PNG requests with a 5 MiB cap. Sharp limits decoding to 16 megapixels and re-encodes validated content without metadata. Successful objects use SSE-S3. Signed reads and CSV downloads expire after 300 seconds. Banner replacement stores a new random key. After an ambiguous metadata error, a consistent read can confirm the upload. Only a definitive conditional failure permits cleanup of an unreferenced new object. Reconcile uncertain writes before removal. Previously published versions are retained to avoid breaking outstanding links. Review retention before production removal.
+
 ## Upload flow
 
 1. Organizer requests banner upload through Hono.
@@ -51,7 +55,7 @@ The project uses a logical backup, not point-in-time recovery:
 1. Pause registration writes for the backup window.
 2. Read `EventlyData` in pages.
 3. Write compressed JSON to `backups/{timestamp}/`.
-4. Restore to a temporary test table.
+4. Validate unique keys, logical relationships, claims and counters before writing to an empty temporary test table.
 5. Compare item counts and representative records.
 6. Delete the temporary table after verification and approval.
 

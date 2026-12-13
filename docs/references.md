@@ -43,6 +43,14 @@ Panel UI Web is for React in the browser. The documented setup uses Tailwind CSS
 - Hono Node server adapter: https://github.com/honojs/node-server
 - Hono RPC: https://hono.dev/docs/guides/rpc
 
+## Native development and delivery
+
+- [DynamoDB Local v3](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/DynamoDBLocal.DownloadingAndRunning.html) and [Amazon Corretto 21](https://docs.aws.amazon.com/corretto/latest/corretto-21-ug/downloads-list.html)
+- [TanStack Start hosting](https://tanstack.com/start/latest/docs/framework/react/guide/hosting) and [Node Linux release checksums](https://nodejs.org/dist/v24.21.0/SHASUMS256.txt)
+- [Sharp image limits](https://sharp.pixelplumbing.com/api-constructor/) and [QR Scanner](https://github.com/nimiq/qr-scanner)
+- [Terraform validation](https://developer.hashicorp.com/terraform/cli/commands/validate) and [local backend](https://developer.hashicorp.com/terraform/language/backend/local)
+- [IAM checks for DynamoDB transactions](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis-iam.html)
+
 ## Better Auth
 
 - Main docs: https://better-auth.com/docs

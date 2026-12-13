@@ -10,9 +10,12 @@
     "lint": "biome lint .",
     "format": "biome format --write .",
     "test": "pnpm -r test",
-    "local": "docker compose up -d && pnpm --filter @evently/api seed",
+    "local": "pnpm --filter @evently/api seed",
     "e2e": "playwright test",
-    "format:check": "biome format ."
+    "format:check": "biome format .",
+    "db": "pwsh -NoProfile -File scripts/native-db.ps1",
+    "start": "pnpm -r --parallel start",
+    "release": "pnpm build && python scripts/release.py"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.11",

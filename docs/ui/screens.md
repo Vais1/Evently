@@ -6,7 +6,7 @@
 
 ### Event list
 
-- Show published events only.
+- Show published events only. Search the title or venue and optionally limit results to open spots.
 - Event card: banner, title, date/time, venue and availability.
 - Loading, empty and error states.
 - No organizer-only data.
@@ -29,7 +29,7 @@
 
 - QR payload and human-readable ticket code.
 - Event details.
-- Print/save ticket action.
+- Save a PNG containing event details, QR and code. Retain print and PDF controls.
 - Explain that the attendee should keep the ticket for entry.
 - Do not display or log the token in unrelated UI state or telemetry.
 
@@ -39,7 +39,7 @@
 
 ### Dashboard
 
-- Owned event list.
+- Owned event list with status filters and a direct check-in shortcut.
 - Registration count, checked-in count and remaining capacity.
 - Event status.
 - Clear create-event action.
@@ -85,6 +85,10 @@ Every data-driven screen needs:
 ## Navigation
 
 Keep the organizer shell compact. Use a clear event context and direct access to event management, attendees, check-in and export. Do not add unnecessary nested navigation or separate dashboards for every small feature.
+
+## Operational feedback
+
+Show the admitted guest’s name immediately after a successful scan or manual entry. Count refresh runs independently of the next admission. Attendees can be filtered by name, email and check-in status. Export covers the entire event and warns when registration totals have not propagated. Banner previews use local object URLs until saved.
 
 ## Responsive behaviour
 

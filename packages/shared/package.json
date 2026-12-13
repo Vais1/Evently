@@ -2,7 +2,13 @@
   "name": "@evently/shared",
   "private": true,
   "type": "module",
-  "scripts": {},
+  "scripts": {
+    "build": "tsc -p tsconfig.json"
+  },
   "dependencies": {},
-  "exports": "./src/index.ts"
+  "exports": {
+    "types": "./src/index.ts",
+    "evently-build": "./dist/index.js",
+    "default": "./src/index.ts"
+  }
 }

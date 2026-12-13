@@ -49,7 +49,7 @@ If the registration response is lost, the organizer can locate the registration 
 1. Validate event exists and is `PUBLISHED`.
 2. Normalize attendee email consistently (trim and lowercase).
 3. Generate a cryptographically random 128-bit ticket token.
-4. Encode the token as 26 uppercase Crockford Base32 characters, left padded with zeros. Hash the exact ASCII code to lowercase SHA-256 hex. The same string is the QR payload and the manual-entry code. Compute the SHA-256 hash of the token for storage.
+4. Encode the token as 26 uppercase Crockford Base32 characters, left padded with zeros. Hash the exact ASCII code to lowercase SHA-256 hex. The same string is the QR payload and the manual-entry code.
 5. Submit one `TransactWriteItems` call:
    - Update the event item only if `status = PUBLISHED` and `registeredCount < capacity`; increment `registeredCount`.
    - Put the ticket item only if it does not already exist.

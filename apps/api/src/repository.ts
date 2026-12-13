@@ -11,6 +11,7 @@ import {
 } from "@aws-sdk/lib-dynamodb";
 import type { EventFields, Guest, PublicEvent, Ticket } from "@evently/shared";
 
+export class StaleEvent extends Error {}
 type EventData = EventFields & { status: "DRAFT" | "PUBLISHED" | "CLOSED" };
 type EventItem = EventData &
   PublicEvent & {
@@ -205,10 +206,42 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
   }
   async function checkIn(owner: string, id: string, code: string) {
     if ((await event(id))?.ownerId !== owner) return "FORBIDDEN";
-    const Key = ticketKey(code);
+    return admit(owner, id, ticketKey(code));
+  }
+  async function recover(owner: string, id: string, registrationId: string) {
+    if ((await event(id))?.ownerId !== owner) return "FORBIDDEN";
+    // Only use the index to locate the base key. Verify all state on the base table.
+    let cursor: Record<string, unknown> | undefined;
+    do {
+      const page = await db.send(
+        new QueryCommand({
+          TableName,
+          IndexName: "GSI1",
+          KeyConditionExpression: "gsi1pk = :event",
+          FilterExpression: "registrationId = :ref",
+          ProjectionExpression: "pk",
+          ExpressionAttributeValues: { ":event": eventKey(id).pk, ":ref": registrationId },
+          ExclusiveStartKey: cursor,
+        }),
+      );
+      const row = page.Items?.[0];
+      if (row) return admit(owner, id, { pk: row.pk, sk: "META" }, registrationId);
+      cursor = page.LastEvaluatedKey;
+    } while (cursor);
+    return "INVALID_TICKET";
+  }
+  async function admit(
+    owner: string,
+    id: string,
+    Key: ReturnType<typeof ticketKey>,
+    registrationId?: string,
+  ) {
     const ticket = await get<Registration>(Key);
-    if (!ticket) return "INVALID_TICKET";
+    if (!ticket || (registrationId && ticket.registrationId !== registrationId))
+      return "INVALID_TICKET";
     if (ticket.eventId !== id) return "WRONG_EVENT";
+    if (ticket.status === "CHECKED_IN") return "ALREADY_CHECKED_IN";
+    const checkedInAt = now();
     const ok = await transact([
       {
         Update: {
@@ -220,7 +253,7 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
           ExpressionAttributeValues: {
             ":used": "CHECKED_IN",
             ":ready": "REGISTERED",
-            ":time": now(),
+            ":time": checkedInAt,
             ":id": id,
           },
         },
@@ -235,13 +268,20 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
         },
       },
     ]);
-    if (ok) return "CHECKED_IN";
+    if (ok)
+      return {
+        status: "CHECKED_IN" as const,
+        attendeeName: ticket.attendeeName,
+        registrationId: ticket.registrationId,
+        checkedInAt,
+      };
     return (await event(id))?.ownerId === owner ? "ALREADY_CHECKED_IN" : "FORBIDDEN";
   }
   return {
     event,
     register,
     checkIn,
+    recover,
     create(ownerId: string, data: EventFields, eventId: string = randomUUID()) {
       const createdAt = now();
       return save({
@@ -256,9 +296,15 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
         version: 1,
       });
     },
-    async update(owner: string, id: string, patch: Partial<EventData>) {
+    async update(
+      owner: string,
+      id: string,
+      patch: Partial<EventData & { bannerKey: string }>,
+      expectedVersion?: number,
+    ) {
       const old = await event(id);
       if (!old || old.ownerId !== owner) throw new Error("Forbidden");
+      if (expectedVersion !== undefined && old.version !== expectedVersion) throw new StaleEvent();
       return save({ ...old, ...patch, updatedAt: now(), version: old.version + 1 }, old);
     },
     published: () => list<EventItem>("GSI1", published),

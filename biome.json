@@ -4,7 +4,10 @@
       "apps/*/src/**",
       "apps/web/vite.config.ts",
       "packages/*/src/**",
-      "apps/api/public.spec.ts",
+      "apps/api/*.spec.ts",
+      "apps/api/tests/**",
+      "apps/api/ops/**",
+      "apps/web/server.mjs",
       "playwright.config.ts",
       "!!**/routeTree.gen.ts",
       "!!**/arc"

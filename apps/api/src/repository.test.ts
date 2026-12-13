@@ -71,9 +71,22 @@ test("local event lifecycle, transaction races and rollback", async (t) => {
   assert.equal(await repo.checkIn("b", id, winner.ticketCode), "FORBIDDEN");
   assert.equal(await repo.checkIn("a", id, token()), "INVALID_TICKET");
   const scans = await Promise.all(
-    Array.from({ length: 8 }, () => repo.checkIn("a", id, winner.ticketCode)),
+    Array.from({ length: 8 }, (_, i) =>
+      i % 2
+        ? repo.recover("a", id, winner.registrationId)
+        : repo.checkIn("a", id, winner.ticketCode),
+    ),
   );
-  assert.equal(scans.filter((x) => x === "CHECKED_IN").length, 1);
+  assert.equal(
+    scans.filter(
+      (x) =>
+        typeof x !== "string" &&
+        x.status === "CHECKED_IN" &&
+        x.registrationId === winner.registrationId &&
+        !!x.checkedInAt,
+    ).length,
+    1,
+  );
   assert.equal(scans.filter((x) => x === "ALREADY_CHECKED_IN").length, 7);
   assert.equal((await repo.event(id))?.checkedInCount, 1);
   const tickets = await repo.attendees("a", id);

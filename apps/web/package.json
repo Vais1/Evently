@@ -5,20 +5,27 @@
   "scripts": {
     "dev": "vite --port 3000 --strictPort",
     "build": "vite build",
-    "preview": "vite preview --port 3000 --strictPort"
+    "start": "node server.mjs"
   },
   "dependencies": {
     "@evently/shared": "workspace:*",
     "@evently/ui": "workspace:*",
-    "@tabler/icons-react": "^3.58.0",
-    "@tailwindcss/vite": "^4.3.5",
+    "@hono/node-server": "2.1.11",
     "@tanstack/react-router": "1.171.0",
-    "@tanstack/react-start": "1.170.1",
-    "@vitejs/plugin-react": "6.3.1",
+    "better-auth": "^1.7.30",
+    "hono": "5.0.2",
     "panelui-web": "^0.21.0",
+    "qr-scanner": "^1.4.2",
     "qrcode.react": "^4.2.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/dm-sans": "^5.3.1",
+    "@tabler/icons-react": "^3.58.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-start": "1.170.1",
+    "@vitejs/plugin-react": "6.3.1",
     "tailwindcss": "^4.3.5",
     "vite": "8.4.2"
   }

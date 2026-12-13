@@ -22,11 +22,31 @@ export function Failure() {
     </div>
   );
 }
-const when = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
+const clock = new Intl.DateTimeFormat("en-US", {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+  hour12: true,
   timeZone: "Asia/Kuala_Lumpur",
 });
+// The server and browser may use different ICU punctuation for formatRange.
+export function eventTime({ startsAt, endsAt }: Pick<PublicEvent, "startsAt" | "endsAt">) {
+  const parts = (value: string) => {
+    const p = Object.fromEntries(
+      clock.formatToParts(new Date(value)).map(({ type, value }) => [type, value]),
+    );
+    return {
+      day: `${p.weekday}, ${p.day} ${p.month} ${p.year}`,
+      time: `${p.hour}:${p.minute} ${p.dayPeriod.toLowerCase()}`,
+    };
+  };
+  const start = parts(startsAt),
+    end = parts(endsAt);
+  return `${start.day} · ${start.time} – ${start.day === end.day ? "" : `${end.day} · `}${end.time} MYT`;
+}
 export function Metadata({
   event: e,
 }: {
@@ -36,7 +56,7 @@ export function Metadata({
     <div className="meta">
       <span>
         <IconCalendarEvent aria-hidden />
-        {when.formatRange(new Date(e.startsAt), new Date(e.endsAt))} MYT
+        <time dateTime={e.startsAt}>{eventTime(e)}</time>
       </span>
       <span>
         <IconMapPin aria-hidden />
@@ -45,10 +65,17 @@ export function Metadata({
     </div>
   );
 }
-export function Banner({ event: e }: { event: PublicEvent }) {
+export function Banner({ event: e, lazy = false }: { event: PublicEvent; lazy?: boolean }) {
   return (
     <img
       className="banner"
+      width={600}
+      height={330}
+      decoding="async"
+      loading={lazy ? "lazy" : "eager"}
+      onError={(ev) => {
+        if (!ev.currentTarget.src.endsWith("/event.svg")) ev.currentTarget.src = "/event.svg";
+      }}
       alt=""
       src={
         e.bannerUrl ?? `/${["clay", "jazz", "walk"].includes(e.eventId) ? e.eventId : "event"}.svg`
@@ -57,7 +84,7 @@ export function Banner({ event: e }: { event: PublicEvent }) {
   );
 }
 export function Availability({ event: e }: { event: PublicEvent }) {
-  const n = e.capacity - e.registeredCount;
+  const n = Math.max(0, e.capacity - e.registeredCount);
   return (
     <span className={n ? "available" : "full"}>
       {n ? `${n} ${n === 1 ? "spot" : "spots"} left` : "Event full"}
