@@ -6,7 +6,7 @@
 
 ### Event list
 
-- Show published events only. Search the title or venue and optionally limit results to open spots.
+- Show published events that have not ended. Search the title or venue and optionally limit results to open spots.
 - Event card: banner, title, date/time, venue and availability.
 - Loading, empty and error states.
 - No organizer-only data.
@@ -49,6 +49,7 @@
 
 - Create and edit event title, description, venue, start/end time and capacity.
 - Upload and replace a banner.
+- Copy the public link of an open event.
 - Save as draft, publish or close.
 - Confirm destructive/irreversible actions.
 - Display validation and save status.
@@ -66,6 +67,7 @@
 - Explain camera permission.
 - Display scan result immediately.
 - Distinguish checked in, already used and invalid ticket.
+- The camera stays on between guests; a ticket still in view is not read twice.
 - Manual ticket-code entry when camera access is unavailable.
 - Keep the interface optimized for quick entry at an event.
 

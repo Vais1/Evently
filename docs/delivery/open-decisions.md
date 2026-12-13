@@ -69,3 +69,8 @@ Do not turn a deployment prerequisite into a reason to stop local implementation
 
 The project owner asked for Panel UI Web components and design, with motion following UI Arc. This supersedes "UI Arc primary, Panel UI Web selective" in the earlier baseline, including the line above that says Arc owns common controls. The copied Arc button and input (`packages/ui`) were removed. `AGENTS.md`, the design system and the component map are updated to match; the lecturer's brief does not name a UI library.
 
+## Ended events and release updates · 14 December 2026
+
+- No document said what happens after an event finishes. An event is now hidden from the public list and closed to registration once its end time passes. Registration stays open while it is running, for people at the door. Organizers can still check in and export.
+- The design expected an Auto Scaling instance refresh for releases. The Learner Lab denies it, so the setting was removed from Terraform and instances are replaced one at a time by script.
+

@@ -53,6 +53,7 @@ With the Lab page open in a Chromium browser and the AWS Details panel showing t
 | IAM | Operator role voclabs. LabInstanceProfile contains LabRole. Policy simulation allowed DynamoDB, S3, SSM parameter and log actions for LabRole. No role can be created. |
 | Limits | Instance types up to large, at most 9 running instances and 32 vCPUs. Domain registration is not allowed. |
 | Explicit deny | `s3:GetBucketObjectLockConfiguration` (service control policy). See [terraform.md](terraform.md#release-procedure). |
+| Explicit deny | `autoscaling:StartInstanceRefresh` (service control policy). Release updates use the [server update script](../../scripts/aws/Update-EventlyServers.ps1). |
 | Network | Default VPC only before deployment. t3a.small offered in us-east-1a, b, c, d and f. |
 | Session end | The Lab page states that running instances are stopped and restarted next session. An Auto Scaling group may replace stopped instances, and the load balancer keeps billing. Re-check at each session start. |
 | Credit | US$5.60 of US$50 used before Evently resources, with a reporting delay of 8 to 12 hours. Four unrelated instances run in the account and also consume credit. |

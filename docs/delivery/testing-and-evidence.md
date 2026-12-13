@@ -19,7 +19,9 @@ The local results above do not establish physical camera behaviour or screen rea
 
 ## UI rebuild review · 14 December 2026
 
-The web app was rebuilt on Panel UI Web with UI Arc motion rules (commit `91e6fdc`). Format check, lint, typecheck, 11 Node tests, both builds and both Chromium journeys passed. One test selector changed: the "Open spots only" checkbox is now located by role. Screens were reviewed at 1280 and 390 pixels. The live checks below ran against the earlier UI build.
+The web app was rebuilt on Panel UI Web with UI Arc motion rules (commit `91e6fdc`). Format check, lint, typecheck, 11 Node tests, both builds and both Chromium journeys passed. One test selector changed: the "Open spots only" checkbox is now located by role. Screens were reviewed at 1280 and 390 pixels. The live flow checks below ran against the earlier UI build.
+
+A second pass on the same day changed door check-in, registration and organizer screens (commit `180c630`), and stopped listing or registering ended events (commit `bd5acb2`). Format check, lint, typecheck, 12 Node tests, both builds and both Chromium journeys passed.
 
 ## Live deployment review · 14 December 2026
 
@@ -38,6 +40,11 @@ AWS Academy Learner Lab, `us-east-1`, https://evently.awaisg.dev. Release `r1-a7
 | Monitoring | `/evently/web` and `/evently/api` log groups, 7-day retention, streams from both instances. 203 API log events held no ticket, presigned URL, cookie or attendee string. `evently-high-cpu` and `evently-unhealthy` alarms in OK state. Dashboard `evently` exists. |
 | Instance replacement | 02:01:34 terminated one of two instances. A replacement launched in the same zone and both target groups had two healthy targets at 02:03:47 (130 s). Fourteen requests about 18 s apart all returned 200. Event, ticket and S3 data were unchanged. |
 | Backup and restore | Seven items written to a compressed object under `backups/`, restored into a temporary table and compared independently: 7 source, 7 restored, 0 differences. The temporary table was deleted with owner approval. |
+| Dynamic scaling | Started at 2. CPU load from 02:07:49; both instances read 100% from 02:09 to 02:15. The high-CPU alarm fired at 02:12:33 and Auto Scaling launched a third instance, healthy in both target groups by 02:15:45. Load stopped at 02:15:16. The low-CPU alarm fired at 02:31:34 and capacity returned to 2 about 16 minutes after the load stopped. Detailed monitoring was on only for this test and was confirmed off afterwards. |
+
+### Release update
+
+Release `r2-81b4655b` (the Panel UI rebuild) was applied with Terraform. The launch template and group updated, then `autoscaling:StartInstanceRefresh` was refused by an explicit service control policy deny. Both instances were instead replaced one at a time with [the server update script](../../scripts/aws/Update-EventlyServers.ps1): 02:34:36 to 02:38:53, each healthy before the next. All five public routes returned 200 afterwards. The organizer, registration and check-in flows were not repeated on `r2`.
 
 Limitations:
 
@@ -146,14 +153,14 @@ This is a logical backup test, not point-in-time recovery.
 - [x] Banner upload and CSV export.
 - [x] EC2 instance IDs, types, AZs and instance profile.
 - [x] ALB listeners, target groups and healthy target counts.
-- [ ] ASG configuration, scaling policy and activity history.
+- [x] ASG configuration, scaling policy and activity history.
 - [x] S3 private access settings and sample objects.
 - [x] DynamoDB table keys, GSIs and sample records.
 - [ ] IAM policies and Security Group rules.
 - [ ] CloudWatch graphs, alarms and log streams.
 - [x] EC2-originated S3 and DynamoDB read/write validation.
 - [x] Instance replacement evidence.
-- [ ] Scale-out and scale-in evidence.
+- [x] Scale-out and scale-in evidence.
 - [x] Backup restore evidence.
 - [ ] Actual AWS cost record.
 - [ ] Git commit history and individual contribution evidence.
