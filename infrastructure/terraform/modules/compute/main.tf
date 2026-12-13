@@ -52,14 +52,8 @@ resource "aws_autoscaling_group" "app" {
     id      = aws_launch_template.app.id
     version = aws_launch_template.app.latest_version
   }
-  instance_refresh {
-    strategy = "Rolling"
-    preferences {
-      min_healthy_percentage = 50
-      instance_warmup        = 180
-      auto_rollback          = true
-    }
-  }
+  # No instance_refresh: the Learner Lab denies StartInstanceRefresh.
+  # scripts/aws/Update-EventlyServers.ps1 replaces servers one at a time instead.
   tag {
     key                 = "Name"
     value               = "evently"

@@ -12,6 +12,7 @@ import IconCalendarOff from "@tabler/icons-react/icons/IconCalendarOff";
 import { Availability, Banner, Metadata, Failure, Pending, read } from "../events";
 export const Route = createFileRoute("/")({
   loader: () => read<PublicEvent[]>(""),
+  head: () => ({ meta: [{ title: "Upcoming events · Evently" }] }),
   component: List,
   errorComponent: Failure,
   pendingComponent: Pending,
@@ -44,7 +45,7 @@ function List() {
                 placeholder="Search events or venues"
               />
             </Input.Group>
-            <Label className="min-h-11 cursor-pointer">
+            <Label className="min-h-11 w-auto shrink-0 cursor-pointer">
               <Checkbox checked={available} onCheckedChange={setAvailable} />
               <Label.Text>Open spots only</Label.Text>
             </Label>

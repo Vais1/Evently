@@ -17,6 +17,7 @@ export const Route = createRootRoute({
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Evently" },
     ],
+    links: [{ rel: "icon", type: "image/svg+xml", href: "/favicon.svg" }],
   }),
   notFoundComponent: () => (
     <section className="grid justify-items-center gap-4 py-20 text-center">

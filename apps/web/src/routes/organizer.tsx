@@ -10,6 +10,7 @@ import { Textarea } from "panelui-web/textarea";
 import { Notice, TextField } from "../ui";
 import type { ManagedEvent } from "@evently/shared";
 import IconExternalLink from "@tabler/icons-react/icons/IconExternalLink";
+import IconLink from "@tabler/icons-react/icons/IconLink";
 import IconScan from "@tabler/icons-react/icons/IconScan";
 import IconTicket from "@tabler/icons-react/icons/IconTicket";
 import IconBrandGoogle from "@tabler/icons-react/icons/IconBrandGoogle";
@@ -189,7 +190,7 @@ function WorkspacePage({ id, view }: { id?: string; view?: View }) {
           <h1>My events</h1>
         )}
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <span>{email}</span>
+          <span className="max-sm:hidden">{email}</span>
           <Button variant="outline" loading={pending} onClick={() => auth(false)}>
             Sign out
           </Button>
@@ -200,16 +201,19 @@ function WorkspacePage({ id, view }: { id?: string; view?: View }) {
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1>{item?.title ?? "Create event"}</h1>
-            {item?.status === "PUBLISHED" && (
-              <Link
-                className={buttonVariants({ variant: "outline" })}
-                to="/events/$eventId"
-                params={{ eventId: item.eventId }}
-                target="_blank"
-                rel="noopener"
-              >
-                Public page <IconExternalLink aria-hidden className="size-4" />
-              </Link>
+            {item?.status === "PUBLISHED" && !ended(item) && (
+              <div className="flex flex-wrap gap-3">
+                <CopyLink eventId={item.eventId} />
+                <Link
+                  className={buttonVariants({ variant: "outline" })}
+                  to="/events/$eventId"
+                  params={{ eventId: item.eventId }}
+                  target="_blank"
+                  rel="noopener"
+                >
+                  Public page <IconExternalLink aria-hidden className="size-4" />
+                </Link>
+              </div>
             )}
           </div>
           {item && (
@@ -350,7 +354,10 @@ const states = {
   CLOSED: ["secondary", "Closed"],
 } as const;
 export function Counts({ item, className = "" }: { item: ManagedEvent; className?: string }) {
-  const [variant, label] = states[item.status];
+  const [variant, label] =
+    item.status === "PUBLISHED" && ended(item)
+      ? (["secondary", "Ended"] as const)
+      : states[item.status];
   return (
     <div
       className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums ${className}`}
@@ -368,6 +375,26 @@ export function Counts({ item, className = "" }: { item: ManagedEvent; className
         className="h-1.5 w-full max-w-64 appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
       />
     </div>
+  );
+}
+const ended = (item: ManagedEvent) => Date.parse(item.endsAt) <= Date.now();
+function CopyLink({ eventId }: { eventId: string }) {
+  const [label, setLabel] = useState("Copy event link");
+  return (
+    <Button
+      variant="outline"
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(`${location.origin}/events/${eventId}`);
+          setLabel("Link copied");
+        } catch {
+          setLabel("Copy failed. Open the public page.");
+        }
+      }}
+    >
+      <IconLink aria-hidden />
+      <span role="status">{label}</span>
+    </Button>
   );
 }
 function localTime(time?: string) {
@@ -509,11 +536,17 @@ function Editor({
               />
               {!closed && (
                 <div className="flex flex-wrap gap-3">
-                  <Button size="lg" loading={pending} type="submit" value="save">
+                  <Button
+                    size="lg"
+                    variant={item?.status === "DRAFT" ? "outline" : "default"}
+                    loading={pending}
+                    type="submit"
+                    value="save"
+                  >
                     {item ? "Save changes" : "Save draft"}
                   </Button>
                   {item?.status === "DRAFT" && (
-                    <Button size="lg" variant="outline" type="submit" value="publish">
+                    <Button size="lg" type="submit" value="publish">
                       Publish event
                     </Button>
                   )}

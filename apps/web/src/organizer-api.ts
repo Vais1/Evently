@@ -1,8 +1,10 @@
 export class RequestError extends Error {
   status: number;
-  constructor(status: number, message: string) {
+  code?: string;
+  constructor(status: number, message: string, code?: string) {
     super(message);
     this.status = status;
+    this.code = code;
   }
 }
 export async function request<T>(
@@ -28,6 +30,7 @@ export async function request<T>(
     const error = new RequestError(
       response.status,
       result?.error?.message ?? "Request failed. Try again.",
+      result?.error?.code,
     );
     if (response.status === 401 || response.status === 403)
       window.dispatchEvent(new CustomEvent("evently:session", { detail: error }));

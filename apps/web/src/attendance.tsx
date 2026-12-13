@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { Alert } from "panelui-web/alert";
 import { Badge } from "panelui-web/badge";
 import { Button } from "panelui-web/button";
 import { Chip } from "panelui-web/chip";
@@ -13,7 +14,7 @@ import IconQrcode from "@tabler/icons-react/icons/IconQrcode";
 import IconPhoto from "@tabler/icons-react/icons/IconPhoto";
 import IconScan from "@tabler/icons-react/icons/IconScan";
 import IconDownload from "@tabler/icons-react/icons/IconDownload";
-import { request, failure } from "./organizer-api";
+import { RequestError, request, failure } from "./organizer-api";
 
 export function BannerForm({
   item,
@@ -142,6 +143,8 @@ export function Attendance({
   const [working, setWorking] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [admitted, setAdmitted] = useState("");
+  const [duplicate, setDuplicate] = useState(false);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
   const [camera, setCamera] = useState(false);
@@ -149,6 +152,7 @@ export function Attendance({
   const field = useRef<HTMLInputElement>(null);
   const lock = useRef(false);
   const scan = useRef(0);
+  const seen = useRef({ code: "", at: 0 });
 
   useEffect(() => {
     if (entry) return;
@@ -164,20 +168,22 @@ export function Attendance({
       live = false;
     };
   }, [base, entry]);
-  async function check(body: { ticketCode: string } | { registrationId: string }) {
+  async function check(body: { ticketCode: string } | { registrationId: string }, scanned = false) {
     if (lock.current) return;
     lock.current = true;
     const expected = ++scan.current;
     setBusy(true);
     setError("");
     setMessage("");
-    setCamera(false);
+    setAdmitted("");
+    setDuplicate(false);
     setWorking("check");
     try {
       const receipt = await request<Admission>(`${base}/check-ins`, body);
       setCode("");
       refresh({ ...item, checkedInCount: Math.min(item.capacity, item.checkedInCount + 1) });
-      setMessage(`${receipt.attendeeName} · Checked in successfully.`);
+      setAdmitted(receipt.attendeeName);
+      setMessage("Checked in successfully.");
       if ("registrationId" in body)
         setRows((old) =>
           old?.map((row) =>
@@ -187,6 +193,7 @@ export function Attendance({
           ),
         );
     } catch (err) {
+      setDuplicate(err instanceof RequestError && err.code === "ALREADY_CHECKED_IN");
       setError(failure(err));
     } finally {
       // Count reconciliation must not block the next admission.
@@ -201,10 +208,12 @@ export function Attendance({
       setWorking("");
       lock.current = false;
       setBusy(false);
-      requestAnimationFrame(() => {
-        field.current?.focus();
-        field.current?.select();
-      });
+      // Focusing the field after a scan would open the phone keyboard over the camera.
+      if (!scanned)
+        requestAnimationFrame(() => {
+          field.current?.focus();
+          field.current?.select();
+        });
     }
   }
   useEffect(
@@ -227,10 +236,17 @@ export function Attendance({
         if (!live || !video.current) return;
         scanner = new QrScanner(
           video.current,
-          (result) => {
-            if (!live || lock.current) return;
-            scanner?.stop();
-            void handleScan.current({ ticketCode: result.data });
+          ({ data }) => {
+            if (!live) return;
+            // The camera stays on, so ignore a ticket until it has been out of view.
+            const at = Date.now();
+            if (data === seen.current.code && at - seen.current.at < 4000) {
+              seen.current.at = at;
+              return;
+            }
+            if (lock.current) return;
+            seen.current = { code: data, at };
+            void handleScan.current({ ticketCode: data }, true);
           },
           { preferredCamera: "environment", returnDetailedScanResult: true },
         );
@@ -322,15 +338,29 @@ export function Attendance({
           </div>
         )}
       </div>
-      {message && <Notice tone="success">{message}</Notice>}
-      {error && <Notice tone="destructive">{error}</Notice>}
+      {message &&
+        (admitted ? (
+          <Alert tone="success" variant="plain" className="enter">
+            <Alert.Icon />
+            <Alert.Title className="text-xl">{admitted}</Alert.Title>
+            <Alert.Description className="text-base">{message}</Alert.Description>
+          </Alert>
+        ) : (
+          <Notice tone="success">{message}</Notice>
+        ))}
+      {error && (
+        <Alert tone={duplicate ? "warning" : "destructive"} variant="plain" className="enter">
+          <Alert.Icon />
+          <Alert.Description className="text-base">{error}</Alert.Description>
+        </Alert>
+      )}
       {entry ? (
         <div className="grid items-start gap-5 md:grid-cols-2">
           <Frame variant="band">
-            <Frame.Panel className="grid min-h-48 place-content-center justify-items-center gap-4 bg-accent p-5 text-center text-primary md:min-h-72">
+            <Frame.Panel className="grid place-content-center justify-items-center gap-4 bg-accent p-5 text-center text-primary md:min-h-72">
               {!camera && (
                 <>
-                  <IconQrcode size={56} stroke={1.45} aria-hidden />
+                  <IconQrcode size={56} stroke={1.45} aria-hidden className="max-sm:hidden" />
                   <p className="text-muted-foreground">Allow camera access to scan a QR ticket.</p>
                 </>
               )}

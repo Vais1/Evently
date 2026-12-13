@@ -1,4 +1,3 @@
-import { RangeMeter } from "panelui-web/range-meter";
 import { Button, buttonVariants } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
 import { Notice, TextField } from "../ui";
@@ -49,16 +48,13 @@ function Registration({ event }: { event: PublicEvent }) {
   useBlocker({ shouldBlockFn: () => locked.current, enableBeforeUnload: () => locked.current });
   if (ticket) return <Confirmation ticket={ticket} />;
   return (
-    <div className="enter grid items-start gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(22rem,1fr)] lg:gap-12">
+    <div className="enter grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(22rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
       <section className="min-w-0">
         <Banner event={event} className="rounded-2xl max-lg:max-h-[34vh]" />
         <h1 className="mt-6 mb-4">{event.title}</h1>
         <Metadata event={event} />
-        <p className="mt-6 max-w-[68ch] border-t pt-5 leading-relaxed whitespace-pre-line">
-          {event.description}
-        </p>
       </section>
-      <aside className="min-w-0">
+      <aside className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <Frame variant="band">
           <Frame.Header className="flex-wrap">
             <Frame.Title as="h2">Registration</Frame.Title>
@@ -70,16 +66,20 @@ function Registration({ event }: { event: PublicEvent }) {
           </Frame.Header>
           <Frame.Panel className="grid gap-5 p-5">
             {!closed && (
-              <div>
-                <RangeMeter
-                  min={0}
-                  max={event.capacity}
-                  value={event.capacity - event.registeredCount}
-                  label="Spots remaining"
-                  valueText={`${event.capacity - event.registeredCount} of ${event.capacity}`}
-                  color={event.capacity === event.registeredCount ? "destructive" : "success"}
+              // biome-ignore lint/a11y/useSemanticElements: <meter> cannot be styled consistently across browsers
+              <div
+                role="meter"
+                aria-label="Spots remaining"
+                aria-valuemin={0}
+                aria-valuemax={event.capacity}
+                aria-valuenow={event.capacity - event.registeredCount}
+                aria-valuetext={`${event.capacity - event.registeredCount} of ${event.capacity}`}
+                className="h-2 overflow-hidden rounded-full bg-muted"
+              >
+                <div
+                  className="h-full rounded-full bg-success"
+                  style={{ width: `${(1 - event.registeredCount / event.capacity) * 100}%` }}
                 />
-                <RangeMeter.Scale start="Full" end={`${event.capacity} spots`} />
               </div>
             )}
             {event.registeredCount < event.capacity && !closed && (
@@ -172,6 +172,9 @@ function Registration({ event }: { event: PublicEvent }) {
           </Frame.Panel>
         </Frame>
       </aside>
+      <p className="max-w-[68ch] border-t pt-5 leading-relaxed whitespace-pre-line lg:col-start-1">
+        {event.description}
+      </p>
     </div>
   );
 }
@@ -242,7 +245,9 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
         <Frame.Panel className="overflow-hidden">
           <div className="grid justify-items-center gap-3 bg-accent p-6">
             <h2 className="text-2xl">{ticket.event.title}</h2>
-            <Metadata event={ticket.event} />
+            <div className="text-left">
+              <Metadata event={ticket.event} />
+            </div>
           </div>
           <div
             ref={qr}
@@ -256,7 +261,12 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
               level="M"
             />
             <code className="font-mono text-[clamp(0.82rem,3.8vw,1.15rem)] font-semibold tracking-wide">
-              {ticket.ticketCode}
+              {ticket.ticketCode.match(/.{1,4}/g)?.map((group, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: fixed groups of one immutable code
+                <span key={i} className="ml-[0.45em] first:ml-0">
+                  {group}
+                </span>
+              ))}
             </code>
           </div>
         </Frame.Panel>
