@@ -6,7 +6,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { validate, type Health } from "@evently/shared";
 import { database } from "./db.js";
-import { repository, summary } from "./repository.js";
+import { ended, repository, summary } from "./repository.js";
 const conflicts = {
   EVENT_CLOSED: "Registration is closed for this event.",
   EVENT_FULL: "This event has reached capacity.",
@@ -76,7 +76,7 @@ export function createApp(
   );
   app.get("/api/events/:eventId", async (c) => {
     const item = await repo.event(c.req.param("eventId"));
-    if (item?.status !== "PUBLISHED")
+    if (item?.status !== "PUBLISHED" || ended(item))
       return fail(c, 404, "UNAVAILABLE", "Registration is closed or this event is unavailable.");
     return c.json(await withBanner(summary(item), item.bannerKey, store));
   });

@@ -96,3 +96,27 @@ test("local event lifecycle, transaction races and rollback", async (t) => {
   assert.equal((await repo.published()).length, 0);
   assert.equal(await repo.register(id, guest), "EVENT_CLOSED");
 });
+
+test("an ended event is neither listed nor open for registration", async (t) => {
+  const TableName = `Test${randomUUID()}`;
+  const db = await initLocal(TableName);
+  t.after(async () => {
+    await db.send(new DeleteTableCommand({ TableName }));
+    db.destroy();
+  });
+  const repo = repository(db, TableName);
+  const { eventId } = await repo.create("a", {
+    title: "Past",
+    venue: "Hall",
+    description: "Done",
+    capacity: 5,
+    startsAt: "2020-01-01T00:00:00.000Z",
+    endsAt: "2020-01-01T01:00:00.000Z",
+  });
+  await repo.update("a", eventId, { status: "PUBLISHED" });
+  assert.equal(
+    await repo.register(eventId, { name: "Sam", email: "sam@example.org" }),
+    "EVENT_CLOSED",
+  );
+  assert.equal((await repo.published()).length, 0);
+});

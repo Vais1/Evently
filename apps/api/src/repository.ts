@@ -36,6 +36,7 @@ const hash = (s: string) => createHash("sha256").update(s).digest("hex");
 const ticketKey = (token: string) => ({ pk: `TICKET#${hash(token)}`, sk: "META" });
 const published = "PUBLIC#PUBLISHED";
 const now = () => new Date().toISOString();
+export const ended = (event: { endsAt: string }) => event.endsAt <= now();
 
 export function token() {
   const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
@@ -154,7 +155,7 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
     guest: Guest,
   ): Promise<Ticket | "EVENT_CLOSED" | "EVENT_FULL" | "DUPLICATE_EMAIL" | "CONFLICT"> {
     const current = await event(id);
-    if (current?.status !== "PUBLISHED") return "EVENT_CLOSED";
+    if (current?.status !== "PUBLISHED" || ended(current)) return "EVENT_CLOSED";
     const email = guest.email.trim().toLowerCase();
     const ticketCode = token(),
       registrationId = randomUUID(),
@@ -307,7 +308,7 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
       if (expectedVersion !== undefined && old.version !== expectedVersion) throw new StaleEvent();
       return save({ ...old, ...patch, updatedAt: now(), version: old.version + 1 }, old);
     },
-    published: () => list<EventItem>("GSI1", published),
+    published: async () => (await list<EventItem>("GSI1", published)).filter((e) => !ended(e)),
     owned: (owner: string) => list<EventItem>("GSI2", `ORGANIZER#${owner}`),
     async attendees(owner: string, id: string) {
       if ((await event(id))?.ownerId !== owner) throw new Error("Forbidden");
