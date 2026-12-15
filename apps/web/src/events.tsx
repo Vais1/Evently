@@ -2,8 +2,8 @@ import { Badge } from "panelui-web/badge";
 import { Button } from "panelui-web/button";
 import { Spinner } from "panelui-web/spinner";
 import type { PublicEvent } from "@evently/shared";
-import IconCalendarEvent from "@tabler/icons-react/icons/IconCalendarEvent";
-import IconMapPin from "@tabler/icons-react/icons/IconMapPin";
+import IconCalendarEventFilled from "@tabler/icons-react/icons/IconCalendarEventFilled";
+import IconMapPinFilled from "@tabler/icons-react/icons/IconMapPinFilled";
 export async function read<T>(path: string): Promise<T | null> {
   const response = await fetch(
     `${import.meta.env.SSR ? (process.env.API_ORIGIN ?? "http://127.0.0.1:4000") : ""}/api/events${path}`,
@@ -62,11 +62,11 @@ export function Metadata({
   return (
     <div className="grid gap-1.5 text-sm text-muted-foreground">
       <span className="flex min-w-0 items-start gap-2">
-        <IconCalendarEvent aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <IconCalendarEventFilled aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
         <time dateTime={e.startsAt}>{eventTime(e)}</time>
       </span>
       <span className="flex min-w-0 items-start gap-2">
-        <IconMapPin aria-hidden className="mt-0.5 size-4 shrink-0" />
+        <IconMapPinFilled aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />
         {e.venue}
       </span>
     </div>
@@ -76,10 +76,13 @@ export function Banner({
   event: e,
   lazy = false,
   className = "",
+  transition,
 }: {
   event: PublicEvent;
   lazy?: boolean;
   className?: string;
+  /** Shares one name between pages so the picture glides from the list to the detail. */
+  transition?: string;
 }) {
   return (
     <img
@@ -92,6 +95,7 @@ export function Banner({
         if (!ev.currentTarget.src.endsWith("/event.svg")) ev.currentTarget.src = "/event.svg";
       }}
       alt=""
+      style={transition ? { viewTransitionName: transition } : undefined}
       src={
         e.bannerUrl ?? `/${["clay", "jazz", "walk"].includes(e.eventId) ? e.eventId : "event"}.svg`
       }

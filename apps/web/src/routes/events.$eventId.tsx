@@ -2,10 +2,9 @@ import { Button, buttonVariants } from "panelui-web/button";
 import { Frame } from "panelui-web/frame";
 import { Notice, TextField } from "../ui";
 import { createFileRoute, Link, useBlocker } from "@tanstack/react-router";
-import IconArrowLeft from "@tabler/icons-react/icons/IconArrowLeft";
-import IconDownload from "@tabler/icons-react/icons/IconDownload";
-import IconPrinter from "@tabler/icons-react/icons/IconPrinter";
-import IconCircleCheck from "@tabler/icons-react/icons/IconCircleCheck";
+import IconCaretLeftFilled from "@tabler/icons-react/icons/IconCaretLeftFilled";
+import IconDownloadFilled from "@tabler/icons-react/icons/IconDownloadFilled";
+import IconCircleCheckFilled from "@tabler/icons-react/icons/IconCircleCheckFilled";
 import { validate, type PublicEvent, type Ticket, type ApiError } from "@evently/shared";
 import { useState, useRef, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
@@ -25,7 +24,7 @@ function Details() {
         className={buttonVariants({ variant: "ghost", className: "-ml-3 mb-5 print:hidden" })}
         to="/"
       >
-        <IconArrowLeft aria-hidden />
+        <IconCaretLeftFilled aria-hidden />
         All events
       </Link>
       {event ? (
@@ -50,7 +49,11 @@ function Registration({ event }: { event: PublicEvent }) {
   return (
     <div className="enter grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(22rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
       <section className="min-w-0">
-        <Banner event={event} className="rounded-2xl max-lg:max-h-[34vh]" />
+        <Banner
+          event={event}
+          className="rounded-2xl max-lg:max-h-[34vh]"
+          transition={`banner-${event.eventId}`}
+        />
         <h1 className="mt-6 mb-4">{event.title}</h1>
         <Metadata event={event} />
       </section>
@@ -235,7 +238,7 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
         tabIndex={-1}
         className="flex items-center justify-center gap-3 outline-none"
       >
-        <IconCircleCheck aria-hidden className="size-9 text-success" />
+        <IconCircleCheckFilled aria-hidden className="size-9 text-success" />
         You’re registered
       </h1>
       <p className="text-muted-foreground print:hidden">
@@ -273,11 +276,10 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
       </Frame>
       <div className="flex flex-col justify-center gap-3 sm:flex-row print:hidden">
         <Button size="lg" loading={saving} onClick={download}>
-          <IconDownload aria-hidden />
+          <IconDownloadFilled aria-hidden />
           Save ticket
         </Button>
         <Button size="lg" variant="outline" onClick={() => window.print()}>
-          <IconPrinter aria-hidden />
           Print or save as PDF
         </Button>
       </div>

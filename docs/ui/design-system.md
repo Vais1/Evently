@@ -18,7 +18,11 @@ Animate transform and opacity only, one entrance per page, presses at 0.97, hove
 
 Official icons: https://tabler.io/icons
 
-Use Tabler consistently for interface icons. Prefer clear labels alongside icons where an action is not universally obvious. Do not mix icon families.
+Use Tabler consistently for interface icons, in the solid `...Filled` variants (`@tabler/icons-react/icons/IconNameFilled`). Where Tabler has no filled variant for a glyph (refresh, print, scan), use a text label or the closest filled glyph. Prefer clear labels alongside icons where an action is not universally obvious. Do not mix icon families.
+
+### No native controls
+
+No browser-native date, time, select, file or confirm controls. Dates use `DatePicker`, times `TimePicker`, confirmations `AlertDialog`, account actions `Menu`, section switching `Tabs`. A file input stays visually hidden behind a Panel UI `Button`. Capacity uses `Input` with filled stepper buttons.
 
 ## Shared styling rules
 

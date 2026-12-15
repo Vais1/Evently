@@ -1,23 +1,38 @@
-import { Attendance, BannerForm } from "../attendance";
-import { createFileRoute, Link, useNavigate, useBlocker } from "@tanstack/react-router";
-import { useEffect, useState, useRef } from "react";
-import { Badge } from "panelui-web/badge";
+import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AlertDialog } from "panelui-web/alert-dialog";
 import { Button, buttonVariants } from "panelui-web/button";
 import { Chip } from "panelui-web/chip";
-import { Field } from "panelui-web/field";
 import { Frame } from "panelui-web/frame";
-import { Textarea } from "panelui-web/textarea";
-import { Notice, TextField } from "../ui";
-import type { ManagedEvent } from "@evently/shared";
-import IconExternalLink from "@tabler/icons-react/icons/IconExternalLink";
-import IconLink from "@tabler/icons-react/icons/IconLink";
-import IconScan from "@tabler/icons-react/icons/IconScan";
-import IconTicket from "@tabler/icons-react/icons/IconTicket";
-import IconBrandGoogle from "@tabler/icons-react/icons/IconBrandGoogle";
-import IconPlus from "@tabler/icons-react/icons/IconPlus";
-import IconArrowLeft from "@tabler/icons-react/icons/IconArrowLeft";
-import { Metadata, Banner } from "../events";
-import { request, RequestError, failure } from "../organizer-api";
+import { Spinner } from "panelui-web/spinner";
+import { Tabs } from "panelui-web/tabs";
+import type { Attendee, ManagedEvent } from "@evently/shared";
+import IconBrandGoogleFilled from "@tabler/icons-react/icons/IconBrandGoogleFilled";
+import IconCalendarEventFilled from "@tabler/icons-react/icons/IconCalendarEventFilled";
+import IconCameraFilled from "@tabler/icons-react/icons/IconCameraFilled";
+import IconEditFilled from "@tabler/icons-react/icons/IconEditFilled";
+import IconExternalLinkFilled from "@tabler/icons-react/icons/IconExternalLinkFilled";
+import IconPlusFilled from "@tabler/icons-react/icons/IconPlusFilled";
+import IconTicketFilled from "@tabler/icons-react/icons/IconTicketFilled";
+import IconUserFilled from "@tabler/icons-react/icons/IconUserFilled";
+import { CheckIn, Guests, useAdmission } from "../attendance";
+import { Editor } from "../event-editor";
+import { Banner, Metadata } from "../events";
+import { RequestError, failure, request } from "../organizer-api";
+import {
+  BackLink,
+  Capacity,
+  CopyLink,
+  EventStats,
+  StatusBadge,
+  cache,
+  ended,
+  forget,
+  remember,
+  remembered,
+} from "../organizer-ui";
+import { signOut, unsaved } from "../shell";
+import { Notice } from "../ui";
 
 type View = "new" | "edit" | "guests" | "entry";
 type Search = { event?: string; view?: View };
@@ -37,286 +52,239 @@ export const Route = createFileRoute("/organizer")({
   head: () => ({ meta: [{ title: "Organizer · Evently" }] }),
   component: Workspace,
 });
+
 function Workspace() {
   const { event, view } = Route.useSearch();
-  return <WorkspacePage key={event ?? view ?? "list"} id={event} view={view} />;
-}
-function WorkspacePage({ id, view }: { id?: string; view?: View }) {
-  const [email, setEmail] = useState("");
-  const [list, setList] = useState<ManagedEvent[]>([]);
-  const [item, setItem] = useState<ManagedEvent>();
+  const [email, setEmail] = useState(cache.email);
   const [error, setError] = useState<unknown>();
-  const [pending, setPending] = useState(false);
-  const navigate = useNavigate();
-  const isNew = view === "new";
-  const [authError, setAuthError] = useState("");
-  const [status, setStatus] = useState("All");
-  const dirty = useRef(false);
-  useBlocker({
-    shouldBlockFn: () => dirty.current && !confirm("Discard unsaved changes?"),
-    enableBeforeUnload: () => dirty.current,
-  });
   useEffect(() => {
+    let live = true;
+    request<{ email: string }>("session")
+      .then((session) => {
+        cache.email = session.email;
+        if (live) setEmail(session.email);
+      })
+      .catch((e) => {
+        if (live) setError(e);
+      });
     function ended(e: Event) {
-      dirty.current = false;
+      unsaved.current = false;
+      forget();
       setEmail("");
-      setItem(undefined);
-      setList([]);
       setError((e as CustomEvent<RequestError>).detail);
     }
     window.addEventListener("evently:session", ended);
-    return () => window.removeEventListener("evently:session", ended);
-  }, []);
-
-  useEffect(() => {
-    let live = true;
-    async function load() {
-      const session = await request<{ email: string }>("session");
-      const data = id
-        ? await request<ManagedEvent>(`events/${id}`)
-        : isNew
-          ? []
-          : await request<ManagedEvent[]>("events");
-      if (!live) return;
-      setEmail(session.email);
-      if (Array.isArray(data)) setList(data);
-      else setItem(data);
-    }
-    load().catch((e) => {
-      if (live) setError(e);
-    });
     return () => {
       live = false;
+      window.removeEventListener("evently:session", ended);
     };
-  }, [id, isNew]);
-  async function auth(login: boolean) {
-    if (!login && dirty.current && !confirm("Sign out and discard unsaved changes?")) return;
-    setAuthError("");
+  }, []);
+  if (error) return <Access error={error} />;
+  if (!email)
+    return (
+      <div role="status" className="flex items-center gap-3 py-16 text-muted-foreground">
+        <Spinner label="Loading organizer workspace" />
+        Loading organizer workspace…
+      </div>
+    );
+  if (view === "new") return <NewEvent />;
+  if (event) return <EventPage key={event} id={event} view={view ?? "edit"} />;
+  return <Dashboard />;
+}
+
+function Access({ error }: { error: unknown }) {
+  const [pending, setPending] = useState(false);
+  const [problem, setProblem] = useState("");
+  const status = error instanceof RequestError ? error.status : 0;
+  async function act() {
+    setProblem("");
     setPending(true);
     try {
-      const { createAuthClient } = await import("better-auth/client");
-      const client = createAuthClient({ baseURL: location.origin });
-      const res = login
-        ? await client.signIn.social({
-            provider: "google",
-            callbackURL: `${location.origin}/organizer`,
-            errorCallbackURL: `${location.origin}/organizer?error=oauth`,
-          })
-        : await client.signOut();
-      if (res.error) throw new Error();
-      if (!login) {
-        dirty.current = false;
-        location.replace("/organizer");
-      }
+      if (status === 401) {
+        const { createAuthClient } = await import("better-auth/client");
+        const res = await createAuthClient({ baseURL: location.origin }).signIn.social({
+          provider: "google",
+          callbackURL: `${location.origin}/organizer`,
+          errorCallbackURL: `${location.origin}/organizer?error=oauth`,
+        });
+        if (res.error) throw new Error();
+      } else await signOut();
     } catch {
-      setAuthError(
-        login
+      setProblem(
+        status === 401
           ? "Could not start Google sign-in. Please try again."
           : "Sign-out failed. Please try again.",
       );
       setPending(false);
     }
   }
-  if (error) {
-    const status = error instanceof RequestError ? error.status : 0;
-    return (
-      <section className="enter mx-auto max-w-md py-8 text-center">
-        <Frame variant="band">
-          <Frame.Panel className="grid justify-items-center gap-4 p-8">
-            <IconTicket className="-rotate-12 text-primary" aria-hidden size={42} />
-            <h1 className="text-3xl">
-              {status === 401
-                ? "Organizer sign-in"
-                : status === 403
-                  ? "Access denied"
-                  : "Organizer unavailable"}
-            </h1>
-            <p role={status === 401 ? "status" : "alert"} className="text-muted-foreground">
-              {status === 401 && location.search.includes("error=")
-                ? "Google sign-in was cancelled or failed."
-                : status === 401
-                  ? "Use your approved Google account to manage events."
-                  : failure(error)}
-            </p>
-            {authError && <Notice tone="destructive">{authError}</Notice>}
-            {status === 401 || status === 403 ? (
-              <Button
-                size="lg"
-                className="w-full"
-                loading={pending}
-                onClick={() => auth(status === 401)}
-              >
-                {status === 401 ? (
-                  <>
-                    <IconBrandGoogle aria-hidden />
-                    Continue with Google
-                  </>
-                ) : (
-                  "Sign out"
-                )}
-              </Button>
-            ) : (
-              <Button size="lg" className="w-full" onClick={() => location.reload()}>
-                Try again
-              </Button>
-            )}
-            <Link to="/" className={buttonVariants({ variant: "link" })}>
-              Browse public events
-            </Link>
-          </Frame.Panel>
-        </Frame>
-      </section>
-    );
-  }
-  if (!email)
-    return (
-      <p role="status" className="text-muted-foreground">
-        Loading organizer workspace…
-      </p>
+  return (
+    <section className="enter mx-auto max-w-md py-8 text-center">
+      <Frame variant="band">
+        <Frame.Panel className="grid justify-items-center gap-4 p-8">
+          <IconTicketFilled aria-hidden className="size-11 -rotate-12 text-primary" />
+          <h1 className="text-3xl">
+            {status === 401
+              ? "Organizer sign-in"
+              : status === 403
+                ? "Access denied"
+                : "Organizer unavailable"}
+          </h1>
+          <p role={status === 401 ? "status" : "alert"} className="text-muted-foreground">
+            {status === 401 && location.search.includes("error=")
+              ? "Google sign-in was cancelled or failed."
+              : status === 401
+                ? "Use your approved Google account to manage events."
+                : failure(error)}
+          </p>
+          {problem && <Notice tone="destructive">{problem}</Notice>}
+          {status === 401 || status === 403 ? (
+            <Button size="lg" className="w-full" loading={pending} onClick={act}>
+              {status === 401 ? (
+                <>
+                  <IconBrandGoogleFilled aria-hidden />
+                  Continue with Google
+                </>
+              ) : (
+                "Sign out"
+              )}
+            </Button>
+          ) : (
+            <Button size="lg" className="w-full" onClick={() => location.reload()}>
+              Try again
+            </Button>
+          )}
+          <Link to="/" className={buttonVariants({ variant: "link" })}>
+            Browse public events
+          </Link>
+        </Frame.Panel>
+      </Frame>
+    </section>
+  );
+}
+
+function Dashboard() {
+  const navigate = useNavigate();
+  const [list, setList] = useState(cache.list);
+  const [problem, setProblem] = useState("");
+  const [status, setStatus] = useState("All");
+  const load = useCallback(() => {
+    setProblem("");
+    request<ManagedEvent[]>("events")
+      .then((data) => {
+        cache.list = data;
+        remember(...data);
+        setList(data);
+      })
+      .catch((e) => {
+        if (!(e instanceof RequestError && (e.status === 401 || e.status === 403)))
+          setProblem(failure(e));
+      });
+  }, []);
+  useEffect(load, [load]);
+  const shown = list
+    ?.filter((e) => status === "All" || e.status === status.toUpperCase())
+    .sort(
+      (a, b) =>
+        Number(ended(a)) - Number(ended(b)) ||
+        (ended(a) ? b.startsAt.localeCompare(a.startsAt) : a.startsAt.localeCompare(b.startsAt)),
     );
   return (
-    <div className="enter mx-auto max-w-5xl">
+    <div className="enter mx-auto">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-        {view ? (
-          <Link
-            className={buttonVariants({ variant: "ghost", className: "-ml-3" })}
-            to="/organizer"
-            search={{}}
-          >
-            <IconArrowLeft aria-hidden />
-            My events
-          </Link>
-        ) : (
-          <h1>My events</h1>
-        )}
-        <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
-          <span className="max-sm:hidden">{email}</span>
-          <Button variant="outline" loading={pending} onClick={() => auth(false)}>
-            Sign out
-          </Button>
-        </div>
+        <h1>My events</h1>
+        <Button size="lg" onClick={() => navigate({ to: "/organizer", search: { view: "new" } })}>
+          <IconPlusFilled aria-hidden />
+          Create event
+        </Button>
       </div>
-      {authError && <Notice tone="destructive">{authError}</Notice>}
-      {view ? (
-        <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1>{item?.title ?? "Create event"}</h1>
-            {item?.status === "PUBLISHED" && !ended(item) && (
-              <div className="flex flex-wrap gap-3">
-                <CopyLink eventId={item.eventId} />
-                <Link
-                  className={buttonVariants({ variant: "outline" })}
-                  to="/events/$eventId"
-                  params={{ eventId: item.eventId }}
-                  target="_blank"
-                  rel="noopener"
-                >
-                  Public page <IconExternalLink aria-hidden className="size-4" />
-                </Link>
-              </div>
-            )}
+      {problem && (
+        <div className="mb-5">
+          <Notice tone="destructive">
+            {problem}{" "}
+            <Button variant="link" onClick={load}>
+              Try again
+            </Button>
+          </Notice>
+        </div>
+      )}
+      {!list ? (
+        !problem && (
+          <div role="status" className="flex items-center gap-3 py-12 text-muted-foreground">
+            <Spinner label="Loading events" />
+            Loading events…
           </div>
-          {item && (
-            <>
-              <Counts item={item} className="mt-3 mb-6" />
-              <nav
-                className="mb-6 inline-flex max-w-full gap-1 rounded-xl bg-muted p-1"
-                aria-label="Event tools"
-              >
-                {(["edit", "guests", "entry"] as const).map((tab) => (
-                  <Link
-                    key={tab}
-                    to="/organizer"
-                    search={{ event: id, view: tab }}
-                    aria-current={view === tab ? "page" : undefined}
-                    className="rounded-lg px-4 py-2 text-sm font-medium text-muted-foreground transition-colors duration-150 hover:text-foreground aria-[current=page]:bg-card aria-[current=page]:text-foreground aria-[current=page]:shadow-xs"
-                  >
-                    {{ edit: "Details", guests: "Attendees", entry: "Check-in" }[tab]}
-                  </Link>
-                ))}
-              </nav>
-            </>
-          )}
-          <div className={item ? "" : "mt-6"}>
-            {view === "edit" || view === "new" ? (
-              <Editor
-                dirty={dirty}
-                item={item}
-                saved={(data) => {
-                  setItem(data);
-                  if (!id)
-                    navigate({ to: "/organizer", search: { event: data.eventId, view: "edit" } });
-                }}
-              />
-            ) : (
-              item && (
-                <Attendance key={view} entry={view === "entry"} item={item} refresh={setItem} />
-              )
-            )}
-          </div>
-        </>
+        )
+      ) : !list.length ? (
+        <div className="grid justify-items-center gap-3 rounded-3xl border border-dashed py-20 text-center">
+          <IconCalendarEventFilled aria-hidden className="size-10 text-primary" />
+          <h2 className="text-xl">Your first event starts here</h2>
+          <p className="max-w-sm text-muted-foreground">
+            Use Create event above to start a draft, add a banner, then publish when you're ready.
+          </p>
+        </div>
       ) : (
         <>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-            <Chip.Group
-              multiple={false}
-              value={[status]}
-              onValueChange={(next) => next[0] && setStatus(String(next[0]))}
-              aria-label="Filter events"
-            >
-              {["All", "Published", "Draft", "Closed"].map((value) => (
-                <Chip key={value} value={value} size="lg">
-                  {value}
-                </Chip>
-              ))}
-            </Chip.Group>
-            <Button
-              size="lg"
-              onClick={() => navigate({ to: "/organizer", search: { view: "new" } })}
-            >
-              <IconPlus aria-hidden />
-              Create event
-            </Button>
-          </div>
-          {!list.length ? (
-            <div className="grid justify-items-center gap-3 py-20 text-center text-muted-foreground">
-              <IconTicket size={40} aria-hidden />
-              <h2 className="text-lg">Your first event starts here</h2>
-              <p>Create a draft, then publish it when you're ready.</p>
-            </div>
+          <Chip.Group
+            multiple={false}
+            value={[status]}
+            onValueChange={(next) => next[0] && setStatus(String(next[0]))}
+            aria-label="Filter events"
+            className="mb-5"
+          >
+            {["All", "Published", "Draft", "Closed"].map((value) => (
+              <Chip key={value} value={value} size="lg">
+                {value}
+              </Chip>
+            ))}
+          </Chip.Group>
+          {!shown?.length ? (
+            <p role="status" className="py-10 text-center text-muted-foreground">
+              No {status.toLowerCase()} events.
+            </p>
           ) : (
-            <Frame>
-              <Frame.Header>
-                <Frame.Title>Events</Frame.Title>
-              </Frame.Header>
-              <Frame.Panel>
-                {list
-                  .filter((e) => status === "All" || e.status === status.toUpperCase())
-                  .map((event) => (
-                    <article
-                      className="grid items-center gap-4 p-4 md:grid-cols-[minmax(0,1fr)_16rem_8rem]"
-                      key={event.eventId}
+            <ul className="grid gap-4">
+              {shown.map((event, i) => (
+                <li
+                  key={event.eventId}
+                  className="enter"
+                  style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}
+                >
+                  <article className="grid gap-4 rounded-2xl border bg-card p-3 transition-colors duration-(--duration-fast) hover:border-foreground/25 sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[11rem_minmax(0,1fr)_14rem] md:items-center md:gap-5">
+                    <Link
+                      to="/organizer"
+                      search={{ event: event.eventId, view: "edit" }}
+                      aria-label={`Open ${event.title}`}
+                      tabIndex={-1}
+                      className="max-sm:hidden"
                     >
-                      <Link
-                        className="flex min-w-0 items-start gap-4 hover:text-primary"
-                        to="/organizer"
-                        search={{ event: event.eventId, view: "edit" }}
-                      >
-                        <Banner
-                          event={event}
-                          lazy
-                          className="h-20 w-24! shrink-0 rounded-lg sm:w-32!"
-                        />
-                        <div className="min-w-0">
-                          <h2 className="mb-2 text-lg">{event.title}</h2>
-                          <Metadata event={event} />
-                        </div>
-                      </Link>
-                      <Counts item={event} />
+                      <Banner
+                        event={event}
+                        lazy
+                        className="rounded-xl"
+                        transition={`banner-${event.eventId}`}
+                      />
+                    </Link>
+                    <div className="grid min-w-0 content-start gap-2">
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <h2 className="min-w-0 text-lg">
+                          <Link
+                            to="/organizer"
+                            search={{ event: event.eventId, view: "edit" }}
+                            className="hover:text-primary"
+                          >
+                            {event.title}
+                          </Link>
+                        </h2>
+                        <StatusBadge item={event} />
+                      </div>
+                      <Metadata event={event} />
+                    </div>
+                    <div className="grid gap-3 max-md:sm:col-start-2">
+                      <Capacity item={event} />
                       <Link
                         className={buttonVariants({
-                          variant: "outline",
-                          className: "justify-self-start md:justify-self-stretch",
+                          variant: event.status === "DRAFT" ? "outline" : "default",
                         })}
                         to="/organizer"
                         search={{
@@ -325,275 +293,257 @@ function WorkspacePage({ id, view }: { id?: string; view?: View }) {
                         }}
                       >
                         {event.status === "DRAFT" ? (
-                          "Edit draft"
+                          <>
+                            <IconEditFilled aria-hidden />
+                            Edit draft
+                          </>
                         ) : (
                           <>
-                            <IconScan aria-hidden className="size-4" />
+                            <IconCameraFilled aria-hidden />
                             Check-in
                           </>
                         )}
                       </Link>
-                    </article>
-                  ))}
-                {status !== "All" && !list.some((e) => e.status === status.toUpperCase()) && (
-                  <p role="status" className="p-6 text-muted-foreground">
-                    No {status.toLowerCase()} events.
-                  </p>
-                )}
-              </Frame.Panel>
-            </Frame>
+                    </div>
+                  </article>
+                </li>
+              ))}
+            </ul>
           )}
         </>
       )}
     </div>
   );
 }
-const states = {
-  PUBLISHED: ["success", "Published"],
-  DRAFT: ["warning", "Draft"],
-  CLOSED: ["secondary", "Closed"],
-} as const;
-export function Counts({ item, className = "" }: { item: ManagedEvent; className?: string }) {
-  const [variant, label] =
-    item.status === "PUBLISHED" && ended(item)
-      ? (["secondary", "Ended"] as const)
-      : states[item.status];
+
+/** Asks before leaving with edits that were not saved. Moving between this event's tabs is not leaving. */
+function LeaveGuard({ id }: { id?: string }) {
+  const leaving = useRef(false);
+  const blocker = useBlocker({
+    shouldBlockFn: ({ next }) =>
+      unsaved.current &&
+      !(id && (next.search as Search).event === id && next.pathname === "/organizer"),
+    enableBeforeUnload: () => unsaved.current,
+    withResolver: true,
+  });
   return (
-    <div
-      className={`flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground tabular-nums ${className}`}
+    <AlertDialog
+      open={blocker.status === "blocked"}
+      onOpenChange={(open) => {
+        if (!open && !leaving.current && blocker.status === "blocked") blocker.reset();
+      }}
     >
-      <Badge variant={variant} dot>
-        {label}
-      </Badge>
-      <span className="font-medium text-foreground">{item.registeredCount} registered</span>
-      <span>{item.checkedInCount} checked in</span>
-      <span>{item.capacity - item.registeredCount} left</span>
-      <progress
-        aria-label="Spots reserved"
-        value={item.registeredCount}
-        max={item.capacity}
-        className="h-1.5 w-full max-w-64 appearance-none overflow-hidden rounded-full bg-muted [&::-moz-progress-bar]:bg-primary [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:rounded-full [&::-webkit-progress-value]:bg-primary"
+      <AlertDialog.Content tone="destructive" size="sm">
+        <AlertDialog.Title>Discard unsaved changes?</AlertDialog.Title>
+        <AlertDialog.Description>
+          Your edits to this event have not been saved.
+        </AlertDialog.Description>
+        <AlertDialog.Footer>
+          <AlertDialog.Cancel>Keep editing</AlertDialog.Cancel>
+          <AlertDialog.Action
+            onClick={() => {
+              leaving.current = true;
+              unsaved.current = false;
+              if (blocker.status === "blocked") blocker.proceed();
+            }}
+          >
+            Discard
+          </AlertDialog.Action>
+        </AlertDialog.Footer>
+      </AlertDialog.Content>
+    </AlertDialog>
+  );
+}
+
+function NewEvent() {
+  const navigate = useNavigate();
+  return (
+    <div className="enter mx-auto">
+      <LeaveGuard />
+      <BackLink />
+      <h1 className="mb-6">Create event</h1>
+      <Editor
+        saved={(data) =>
+          navigate({ to: "/organizer", search: { event: data.eventId, view: "edit" } })
+        }
       />
     </div>
   );
 }
-const ended = (item: ManagedEvent) => Date.parse(item.endsAt) <= Date.now();
-function CopyLink({ eventId }: { eventId: string }) {
-  const [label, setLabel] = useState("Copy event link");
+
+function EventPage({ id, view }: { id: string; view: Exclude<View, "new"> }) {
+  const [item, setItem] = useState(remembered(id));
+  const [rows, setRows] = useState<Attendee[]>();
+  const [guestError, setGuestError] = useState("");
+  const [problem, setProblem] = useState("");
+  const base = `events/${id}`;
+  const loadGuests = useCallback(async () => {
+    setGuestError("");
+    try {
+      const [current, guests] = await Promise.all([
+        request<ManagedEvent>(base),
+        request<Attendee[]>(`${base}/registrations`),
+      ]);
+      remember(current);
+      setItem(current);
+      setRows(guests);
+    } catch (e) {
+      setGuestError(failure(e));
+    }
+  }, [base]);
+  useEffect(() => {
+    let live = true;
+    request<ManagedEvent>(base)
+      .then((data) => {
+        remember(data);
+        if (live) setItem(data);
+      })
+      .catch((e) => {
+        if (live && !(e instanceof RequestError && (e.status === 401 || e.status === 403)))
+          setProblem(failure(e));
+      });
+    request<Attendee[]>(`${base}/registrations`)
+      .then((data) => {
+        if (live) setRows(data);
+      })
+      .catch((e) => {
+        if (live) setGuestError(failure(e));
+      });
+    return () => {
+      live = false;
+    };
+  }, [base]);
+  const refresh = useCallback((next: ManagedEvent) => {
+    remember(next);
+    setItem(next);
+  }, []);
+  if (!item)
+    return (
+      <div className="mx-auto">
+        <BackLink />
+        {problem ? (
+          <Notice tone="destructive">
+            {problem}{" "}
+            <Button variant="link" onClick={() => location.reload()}>
+              Try again
+            </Button>
+          </Notice>
+        ) : (
+          <div role="status" className="flex items-center gap-3 py-12 text-muted-foreground">
+            <Spinner label="Loading event" />
+            Loading event…
+          </div>
+        )}
+      </div>
+    );
   return (
-    <Button
-      variant="outline"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(`${location.origin}/events/${eventId}`);
-          setLabel("Link copied");
-        } catch {
-          setLabel("Copy failed. Open the public page.");
-        }
-      }}
-    >
-      <IconLink aria-hidden />
-      <span role="status">{label}</span>
-    </Button>
+    <EventView
+      item={item}
+      view={view}
+      rows={rows}
+      setRows={setRows}
+      guestError={guestError}
+      loadGuests={loadGuests}
+      refresh={refresh}
+    />
   );
 }
-function localTime(time?: string) {
-  return time ? new Date(Date.parse(time) + 8 * 3600000).toISOString().slice(0, 16) : "";
-}
-function Editor({
+
+function EventView({
   item,
-  saved,
-  dirty,
+  view,
+  rows,
+  setRows,
+  guestError,
+  loadGuests,
+  refresh,
 }: {
-  dirty: { current: boolean };
-  item?: ManagedEvent;
-  saved: (item: ManagedEvent) => void;
+  item: ManagedEvent;
+  view: Exclude<View, "new">;
+  rows?: Attendee[];
+  setRows: (update: (old?: Attendee[]) => Attendee[] | undefined) => void;
+  guestError: string;
+  loadGuests: () => Promise<void>;
+  refresh: (item: ManagedEvent) => void;
 }) {
-  const [pending, setPending] = useState(false);
-  const [message, setMessage] = useState("");
-  const [error, setError] = useState("");
-  const closed = item?.status === "CLOSED";
+  const navigate = useNavigate();
+  const id = item.eventId;
+  const admission = useAdmission(item, refresh, setRows);
+  const go = (next: Exclude<View, "new">) =>
+    navigate({ to: "/organizer", search: { event: id, view: next }, replace: true });
   return (
-    <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.8fr)_minmax(0,1fr)]">
-      <Frame variant="band" className="min-w-0">
-        <Frame.Header>
-          <Frame.Title as="h2">Event details</Frame.Title>
-        </Frame.Header>
-        <Frame.Panel className="grid gap-4 p-5">
-          <form
-            onChange={() => {
-              dirty.current = true;
-              setMessage("");
-              setError("");
-            }}
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (pending) return;
-              const form = new FormData(e.currentTarget);
-              const field = (k: string) => String(form.get(k) ?? "").trim();
-              const startsAt = new Date(`${field("start")}:00+08:00`),
-                endsAt = new Date(`${field("end")}:00+08:00`);
-              const action = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-              setMessage("");
-              setError("");
-              if (!(endsAt > startsAt)) return setError("End time must follow start time.");
-              if (
-                action === "close" &&
-                !confirm("Close registration permanently? You can still check in attendees.")
-              )
-                return;
-              setPending(true);
-              try {
-                const values = {
-                  title: field("title"),
-                  venue: field("venue"),
-                  description: field("description"),
-                  capacity: Number(field("capacity")),
-                  startsAt: startsAt.toISOString(),
-                  endsAt: endsAt.toISOString(),
-                };
-                const updated = await request<ManagedEvent>(
-                  item ? `events/${item.eventId}` : "events",
-                  item
-                    ? {
-                        ...values,
-                        version: item.version,
-                        status:
-                          action === "publish"
-                            ? "PUBLISHED"
-                            : action === "close"
-                              ? "CLOSED"
-                              : item.status,
-                      }
-                    : values,
-                  item ? "PATCH" : "POST",
-                );
-                dirty.current = false;
-                saved(updated);
-                setMessage(
-                  action === "close"
-                    ? "Registration closed."
-                    : action === "publish"
-                      ? "Event published."
-                      : "Changes saved.",
-                );
-              } catch (e) {
-                setError(failure(e));
-              } finally {
-                setPending(false);
-              }
-            }}
-          >
-            <fieldset disabled={pending || closed} className="grid min-w-0 gap-4">
-              <legend className="sr-only">Event details</legend>
-              <TextField
-                label="Event title"
-                name="title"
-                required
-                maxLength={140}
-                defaultValue={item?.title}
-              />
-              <Field>
-                <Field.Label>Description</Field.Label>
-                <Textarea
-                  name="description"
-                  required
-                  maxLength={5000}
-                  minRows={4}
-                  defaultValue={item?.description}
-                />
-              </Field>
-              <TextField
-                name="venue"
-                label="Venue"
-                required
-                maxLength={240}
-                defaultValue={item?.venue}
-              />
-              <div className="grid gap-4 sm:grid-cols-2">
-                <TextField
-                  label="Start (MYT)"
-                  type="datetime-local"
-                  name="start"
-                  required
-                  defaultValue={localTime(item?.startsAt)}
-                />
-                <TextField
-                  label="End (MYT)"
-                  type="datetime-local"
-                  name="end"
-                  required
-                  defaultValue={localTime(item?.endsAt)}
-                />
-              </div>
-              <TextField
-                label="Capacity"
-                type="number"
-                name="capacity"
-                min={Math.max(1, item?.registeredCount ?? 0)}
-                required
-                defaultValue={item?.capacity}
-              />
-              {!closed && (
-                <div className="flex flex-wrap gap-3">
-                  <Button
-                    size="lg"
-                    variant={item?.status === "DRAFT" ? "outline" : "default"}
-                    loading={pending}
-                    type="submit"
-                    value="save"
-                  >
-                    {item ? "Save changes" : "Save draft"}
-                  </Button>
-                  {item?.status === "DRAFT" && (
-                    <Button size="lg" type="submit" value="publish">
-                      Publish event
-                    </Button>
-                  )}
-                  {item?.status === "PUBLISHED" && (
-                    <Button size="lg" variant="destructive" type="submit" value="close">
-                      Close registration
-                    </Button>
-                  )}
-                </div>
-              )}
-            </fieldset>
-          </form>
-          {error && (
-            <Notice tone="destructive">
-              {error}{" "}
-              <Button variant="link" onClick={() => location.reload()}>
-                Reload
-              </Button>
-            </Notice>
-          )}
-          <div role="status">
-            {message && (
-              <Notice tone="success" role="none">
-                {message}
-              </Notice>
-            )}
+    <div className="mx-auto">
+      <LeaveGuard id={id} />
+      <BackLink />
+      <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-4">
+          <Banner
+            event={item}
+            className="h-16 w-28! shrink-0 rounded-xl max-sm:hidden"
+            transition={`banner-${item.eventId}`}
+          />
+          <div className="grid min-w-0 gap-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1 className="text-[clamp(1.6rem,3.4vw,2.25rem)]">{item.title}</h1>
+              <StatusBadge item={item} />
+            </div>
+            <Metadata event={item} />
           </div>
-        </Frame.Panel>
-      </Frame>
-      {item && !closed ? (
-        <BannerForm item={item} saved={saved} />
-      ) : (
-        <aside>
-          <Frame variant="band">
-            <Frame.Header>
-              <Frame.Title as="h2">
-                {closed ? "Registration closed" : "Before you publish"}
-              </Frame.Title>
-            </Frame.Header>
-            <Frame.Panel className="p-5 text-sm text-muted-foreground">
-              {closed
-                ? "You can still check in guests and export attendance."
-                : "Save your draft to add a banner. Only you can see it until you publish."}
-            </Frame.Panel>
-          </Frame>
-        </aside>
-      )}
-    </section>
+        </div>
+        {item.status === "PUBLISHED" && !ended(item) && (
+          <div className="flex flex-wrap gap-3">
+            <CopyLink eventId={item.eventId} />
+            <Link
+              className={buttonVariants({ variant: "outline" })}
+              to="/events/$eventId"
+              params={{ eventId: item.eventId }}
+              target="_blank"
+              rel="noopener"
+            >
+              Public page <IconExternalLinkFilled aria-hidden className="size-4" />
+            </Link>
+          </div>
+        )}
+      </header>
+      <EventStats item={item} />
+      <Tabs
+        variant="underline"
+        value={view}
+        onValueChange={(next) => go(next as Exclude<View, "new">)}
+        className="mt-6"
+      >
+        <Tabs.List aria-label="Event sections" className="[&>[role=tab]]:h-11">
+          <Tabs.Trigger value="edit">
+            <IconEditFilled aria-hidden className="size-4" />
+            Details
+          </Tabs.Trigger>
+          <Tabs.Trigger value="guests">
+            <IconUserFilled aria-hidden className="size-4" />
+            Attendees
+            <Tabs.Badge>{item.registeredCount}</Tabs.Badge>
+          </Tabs.Trigger>
+          <Tabs.Trigger value="entry">
+            <IconCameraFilled aria-hidden className="size-4" />
+            Check-in
+          </Tabs.Trigger>
+        </Tabs.List>
+        <Tabs.Content value="edit" keepMounted>
+          <Editor item={item} saved={refresh} />
+        </Tabs.Content>
+        <Tabs.Content value="guests" keepMounted>
+          <Guests
+            item={item}
+            rows={rows}
+            error={guestError}
+            reload={loadGuests}
+            admission={admission}
+            goCheckIn={() => go("entry")}
+          />
+        </Tabs.Content>
+        <Tabs.Content value="entry">
+          <CheckIn rows={rows} admission={admission} findGuest={() => go("guests")} />
+        </Tabs.Content>
+      </Tabs>
+    </div>
   );
 }

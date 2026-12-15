@@ -90,14 +90,28 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     await page.getByLabel("Event title").fill("Night market");
     await page.getByLabel("Description").fill("An evening of food");
     await page.getByLabel("Venue").fill("Town hall");
-    await page.getByLabel("Start (MYT)").fill("2030-04-01T18:00");
-    await page.getByLabel("End (MYT)").fill("2030-04-01T21:00");
+    await button("Save draft").click();
+    await expect(page.getByText("Choose when it starts.")).toBeVisible();
+    await expect(page.getByText("Enter a whole number of spots, at least 1.")).toBeVisible();
+    // The pickers are PanelUI components, not the browser's: next month, the 15th, then a typed time.
+    await page.getByRole("button", { name: /^Start date/ }).click();
+    await page.getByRole("button", { name: "Next month" }).click();
+    await page.getByRole("button", { name: /^[A-Z][a-z]{2},? 15 / }).click();
+    await page.getByRole("textbox", { name: "Start time" }).fill("6:00 PM");
+    await page.getByRole("textbox", { name: "End time" }).fill("9:00 PM");
+    await page.getByRole("button", { name: "One more spot" }).click();
     await page.getByLabel("Capacity").fill("12");
     await button("Save draft").click();
     await expect(button("Publish event")).toBeVisible();
     await page.getByLabel("Venue").fill("River hall");
-    page.once("dialog", (dialog) => dialog.dismiss());
-    await page.getByRole("link", { name: "Attendees" }).click();
+    // Edits survive moving between tabs, and leaving the event asks first.
+    await page.getByRole("tab", { name: /Attendees/ }).click();
+    await page.getByRole("tab", { name: "Details" }).click();
+    await expect(page.getByLabel("Venue")).toHaveValue("River hall");
+    await page.getByRole("link", { name: "My events" }).click();
+    const discard = page.getByRole("alertdialog");
+    await expect(discard).toContainText("Discard unsaved changes?");
+    await discard.getByRole("button", { name: "Keep editing" }).click();
     await expect(page.getByLabel("Venue")).toHaveValue("River hall");
     await button("Save changes").click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
@@ -138,7 +152,7 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     });
     if (typeof manual === "string") throw new Error(manual);
     await repo.register(item.eventId, { name: "Lost ticket", email: "b@example.org" });
-    await page.getByRole("link", { name: "Check-in" }).click();
+    await page.getByRole("tab", { name: "Check-in" }).click();
     await button("Start camera").click();
     await expect(page.getByRole("alert")).toContainText("Camera unavailable", { timeout: 12000 });
     await page.evaluate(async (svg) => {
@@ -173,14 +187,14 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     );
     await button("Check in").click();
     await expect(page.getByRole("status").filter({ hasText: "Manual guest" })).toBeVisible();
-    await page.getByRole("link", { name: "Attendees" }).click();
+    await page.getByRole("tab", { name: /Attendees/ }).click();
     await button("Refresh").click();
     await button("Waiting").click();
     await expect(page.getByText("Lost ticket", { exact: true })).toBeVisible();
     await page.getByLabel("Find a guest").fill("b@example");
-    page.on("dialog", (dialog) => dialog.accept());
     await button("Verify and check in").click();
-    await expect(page.getByText("3 checked in")).toBeVisible();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Check in" }).click();
+    await expect(page.getByRole("group", { name: "Checked in" })).toContainText("3");
     const download = page.waitForEvent("download");
     await button("Export CSV").click();
     await download;
@@ -193,14 +207,15 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
           !data.toString().includes(guest.ticketCode),
       ),
     ).toBe(true);
-    await page.getByRole("link", { name: "Details" }).click();
+    await page.getByRole("tab", { name: "Details" }).click();
     await button("Close registration").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Close registration" }).click();
     await expect(page.getByText("Registration closed.")).toBeVisible();
     await page.getByRole("link", { name: "My events" }).click();
     await button("Closed").click();
     await expect(page.getByRole("heading", { name: "Night market" })).toBeVisible();
     await page.getByRole("link", { name: "Check-in" }).click();
-    await page.getByRole("link", { name: "Attendees" }).click();
+    await page.getByRole("tab", { name: /Attendees/ }).click();
     await expect(page.getByText("Manual guest", { exact: true })).toBeVisible();
     service.allowed.clear();
     await button("Refresh").click();

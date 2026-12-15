@@ -6,9 +6,9 @@ import { Checkbox } from "panelui-web/checkbox";
 import { Frame } from "panelui-web/frame";
 import { Input } from "panelui-web/input";
 import { Label } from "panelui-web/label";
-import IconArrowUpRight from "@tabler/icons-react/icons/IconArrowUpRight";
-import IconSearch from "@tabler/icons-react/icons/IconSearch";
-import IconCalendarOff from "@tabler/icons-react/icons/IconCalendarOff";
+import IconCaretRightFilled from "@tabler/icons-react/icons/IconCaretRightFilled";
+import IconSearchFilled from "@tabler/icons-react/icons/IconSearchFilled";
+import IconCalendarEventFilled from "@tabler/icons-react/icons/IconCalendarEventFilled";
 import { Availability, Banner, Metadata, Failure, Pending, read } from "../events";
 export const Route = createFileRoute("/")({
   loader: () => read<PublicEvent[]>(""),
@@ -35,7 +35,7 @@ function List() {
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-5">
             <Input.Group size="lg" className="sm:w-72">
               <Input.Addon>
-                <IconSearch aria-hidden />
+                <IconSearchFilled aria-hidden />
               </Input.Addon>
               <Input
                 aria-label="Search events or venues"
@@ -54,7 +54,7 @@ function List() {
       </div>
       {visible.length === 0 ? (
         <div className="enter grid justify-items-center gap-4 py-20 text-center text-muted-foreground">
-          <IconCalendarOff aria-hidden size={36} />
+          <IconCalendarEventFilled aria-hidden size={36} />
           <h2 role="status">
             {events.length ? "No matching events" : "No events are listed yet."}
           </h2>
@@ -87,13 +87,18 @@ function List() {
                     <Banner
                       event={event}
                       lazy={i >= 3}
+                      transition={`banner-${event.eventId}`}
                       className="transition-transform duration-300 ease-(--ease-standard) group-hover:scale-[1.03]"
                     />
                   </div>
                   <div className="grid justify-items-start gap-3 p-4">
                     <h2 className="flex w-full items-center justify-between gap-2 text-lg group-hover:text-primary">
                       {event.title}
-                      <IconArrowUpRight aria-hidden size={20} className="shrink-0" />
+                      <IconCaretRightFilled
+                        aria-hidden
+                        size={18}
+                        className="shrink-0 transition-transform duration-200 ease-(--ease-standard) group-hover:translate-x-0.5"
+                      />
                     </h2>
                     <Metadata event={event} />
                     <Availability event={event} />
