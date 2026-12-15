@@ -23,6 +23,16 @@ The web app was rebuilt on Panel UI Web with UI Arc motion rules (commit `91e6fd
 
 A second pass on the same day changed door check-in, registration and organizer screens (commit `180c630`), and stopped listing or registering ended events (commit `bd5acb2`). Format check, lint, typecheck, 12 Node tests, both builds and both Chromium journeys passed.
 
+## UI elevation review · 16 December 2026
+
+Commits `fb835fa`, `7d0cb57` and `262e7ff` added a dark theme, time context (Live now, Today, Tomorrow), calendar export, duplicate event, a lead event on the home page, stronger field borders, 320 px layouts, and five Arc components beside Panel UI (file dropzone, number field, segmented control, confirm morph, copy button). Format check, lint, typecheck, both builds, 12 Node tests and both Chromium journeys passed, the journeys three times in a row on the final commit. The release archive builds and contains `motion`. The browser tests were changed on purpose where the UI changed: capacity starts at 50 and is a stepper, banner upload happens on selection with type and size checked in the browser, filters carry counts, closing registration is confirmed in place (the test repeats the press because the component ignores a press in its first 280 ms), and the calendar download is checked.
+
+One real defect surfaced: twice the organizer journey failed because the editor re-applied unchanged saved values on mount and could overwrite a fast edit. It no longer writes when nothing changed, and six consecutive runs passed.
+
+Checked by calculation: text roles are at least 4.5:1 in both themes and the field border is at least 3.2:1 (light) and 3.6:1 (dark). Checked by screenshot at 1280, 390 and 320 px in both themes: no horizontal overflow on any organizer or attendee screen.
+
+Not verified: animations in motion (page transitions, sliding tabs, the live pulse), a real phone camera scan, importing the .ics file into a real calendar, screen reader behaviour, and the live site, which still runs release `r3`.
+
 ## Live deployment review · 14 December 2026
 
 AWS Academy Learner Lab, `us-east-1`, https://evently.awaisg.dev. Release `r1-a7dcab8d` (archive SHA-256 begins `a7dcab8d`). Terraform applied the persistent stack, then the ephemeral stack (35 resources added). The load balancer was created at 17:37 UTC on 13 December (01:37 MYT on 14 December). All attendee data was synthetic. Times below are UTC+8.
