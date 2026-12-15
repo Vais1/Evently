@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import jsQR from "jsqr";
 import { test, expect } from "@playwright/test";
 import { serve } from "@hono/node-server";
@@ -79,6 +80,12 @@ test("guest journey on a narrow screen", async ({ page }) => {
     expect(
       jsQR(new Uint8ClampedArray(png.data), png.info.width, png.info.height)?.data === code,
     ).toBe(true);
+    const calendar = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Add to calendar" }).click();
+    const ics = await readFile(await (await calendar).path(), "utf8");
+    expect(ics).toContain("BEGIN:VEVENT");
+    expect(ics).toContain("SUMMARY:");
+    expect(ics).not.toContain(code ?? "unreachable");
     await page.emulateMedia({ media: "print" });
     await expect(page.locator("code")).toBeVisible();
     await expect(page.getByRole("button", { name: /Print/ })).toBeHidden();

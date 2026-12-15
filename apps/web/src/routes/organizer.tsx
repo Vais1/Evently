@@ -12,6 +12,7 @@ import IconCalendarEventFilled from "@tabler/icons-react/icons/IconCalendarEvent
 import IconCameraFilled from "@tabler/icons-react/icons/IconCameraFilled";
 import IconEditFilled from "@tabler/icons-react/icons/IconEditFilled";
 import IconExternalLinkFilled from "@tabler/icons-react/icons/IconExternalLinkFilled";
+import IconCopyFilled from "@tabler/icons-react/icons/IconCopyFilled";
 import IconPlusFilled from "@tabler/icons-react/icons/IconPlusFilled";
 import IconTicketFilled from "@tabler/icons-react/icons/IconTicketFilled";
 import IconUserFilled from "@tabler/icons-react/icons/IconUserFilled";
@@ -35,7 +36,8 @@ import { signOut, unsaved } from "../shell";
 import { Notice } from "../ui";
 
 type View = "new" | "edit" | "guests" | "entry";
-type Search = { event?: string; view?: View };
+type Search = { event?: string; view?: View; from?: string };
+const id = /^[a-zA-Z0-9_-]{1,80}$/;
 export const Route = createFileRoute("/organizer")({
   validateSearch: (search: Record<string, unknown>): Search => {
     const event =
@@ -44,7 +46,9 @@ export const Route = createFileRoute("/organizer")({
         : undefined;
     const view = search.view;
     return view === "new"
-      ? { view }
+      ? typeof search.from === "string" && id.test(search.from)
+        ? { view, from: search.from }
+        : { view }
       : event
         ? { event, view: view === "entry" || view === "guests" ? view : "edit" }
         : {};
@@ -54,7 +58,7 @@ export const Route = createFileRoute("/organizer")({
 });
 
 function Workspace() {
-  const { event, view } = Route.useSearch();
+  const { event, view, from } = Route.useSearch();
   const [email, setEmail] = useState(cache.email);
   const [error, setError] = useState<unknown>();
   useEffect(() => {
@@ -87,7 +91,7 @@ function Workspace() {
         Loading organizer workspace…
       </div>
     );
-  if (view === "new") return <NewEvent />;
+  if (view === "new") return <NewEvent key={from ?? "blank"} from={from} />;
   if (event) return <EventPage key={event} id={event} view={view ?? "edit"} />;
   return <Dashboard />;
 }
@@ -243,14 +247,14 @@ function Dashboard() {
               No {status.toLowerCase()} events.
             </p>
           ) : (
-            <ul className="grid gap-4">
+            <ul className="divide-y border-y">
               {shown.map((event, i) => (
                 <li
                   key={event.eventId}
                   className="enter"
                   style={{ animationDelay: `${Math.min(i, 8) * 35}ms` }}
                 >
-                  <article className="grid gap-4 rounded-2xl border bg-card p-3 transition-colors duration-(--duration-fast) hover:border-foreground/25 sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[11rem_minmax(0,1fr)_14rem] md:items-center md:gap-5">
+                  <article className="-mx-3 grid gap-4 rounded-2xl px-3 py-4 transition-colors duration-(--duration-fast) hover:bg-muted/60 sm:grid-cols-[11rem_minmax(0,1fr)] md:grid-cols-[11rem_minmax(0,1fr)_14rem] md:items-center md:gap-5">
                     <Link
                       to="/organizer"
                       search={{ event: event.eventId, view: "edit" }}
@@ -355,14 +359,36 @@ function LeaveGuard({ id }: { id?: string }) {
   );
 }
 
-function NewEvent() {
+function NewEvent({ from }: { from?: string }) {
   const navigate = useNavigate();
+  const [template, setTemplate] = useState(from ? remembered(from) : undefined);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!from || template) return;
+    request<ManagedEvent>(`events/${from}`)
+      .then((data) => {
+        remember(data);
+        setTemplate(data);
+      })
+      .catch(() => setFailed(true));
+  }, [from, template]);
+  if (from && !template && !failed)
+    return (
+      <div role="status" className="flex items-center gap-3 py-12 text-muted-foreground">
+        <Spinner label="Loading event" />
+        Loading event…
+      </div>
+    );
   return (
     <div className="enter mx-auto">
       <LeaveGuard />
       <BackLink />
-      <h1 className="mb-6">Create event</h1>
+      <h1 className="mb-2">Create event</h1>
+      <p className="mb-6 min-h-6 text-muted-foreground">
+        {template ? `Copied from ${template.title}. Choose new dates.` : ""}
+      </p>
       <Editor
+        template={template}
         saved={(data) =>
           navigate({ to: "/organizer", search: { event: data.eventId, view: "edit" } })
         }
@@ -469,6 +495,19 @@ function EventView({
   const navigate = useNavigate();
   const id = item.eventId;
   const admission = useAdmission(item, refresh, setRows);
+  // Guests keep registering while the page is open, so it catches up on its own and when the tab returns.
+  const busy = admission.busy;
+  useEffect(() => {
+    const catchUp = () => {
+      if (document.visibilityState === "visible" && !busy) void loadGuests();
+    };
+    const timer = setInterval(catchUp, 30000);
+    document.addEventListener("visibilitychange", catchUp);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", catchUp);
+    };
+  }, [loadGuests, busy]);
   const go = (next: Exclude<View, "new">) =>
     navigate({ to: "/organizer", search: { event: id, view: next }, replace: true });
   return (
@@ -490,20 +529,30 @@ function EventView({
             <Metadata event={item} />
           </div>
         </div>
-        {item.status === "PUBLISHED" && !ended(item) && (
-          <div className="flex flex-wrap gap-3">
-            <CopyLink eventId={item.eventId} />
-            <Link
-              className={buttonVariants({ variant: "outline" })}
-              to="/events/$eventId"
-              params={{ eventId: item.eventId }}
-              target="_blank"
-              rel="noopener"
-            >
-              Public page <IconExternalLinkFilled aria-hidden className="size-4" />
-            </Link>
-          </div>
-        )}
+        <div className="flex flex-wrap gap-3">
+          {item.status === "PUBLISHED" && !ended(item) && (
+            <>
+              <CopyLink eventId={item.eventId} />
+              <Link
+                className={buttonVariants({ variant: "outline" })}
+                to="/events/$eventId"
+                params={{ eventId: item.eventId }}
+                target="_blank"
+                rel="noopener"
+              >
+                Public page <IconExternalLinkFilled aria-hidden className="size-4" />
+              </Link>
+            </>
+          )}
+          <Link
+            className={buttonVariants({ variant: "outline" })}
+            to="/organizer"
+            search={{ view: "new", from: item.eventId }}
+          >
+            <IconCopyFilled aria-hidden />
+            Duplicate
+          </Link>
+        </div>
       </header>
       <EventStats item={item} />
       <Tabs
@@ -541,7 +590,7 @@ function EventView({
           />
         </Tabs.Content>
         <Tabs.Content value="entry">
-          <CheckIn rows={rows} admission={admission} findGuest={() => go("guests")} />
+          <CheckIn item={item} rows={rows} admission={admission} findGuest={() => go("guests")} />
         </Tabs.Content>
       </Tabs>
     </div>

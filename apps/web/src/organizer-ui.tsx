@@ -8,6 +8,7 @@ import type { ManagedEvent } from "@evently/shared";
 import IconCaretLeftFilled from "@tabler/icons-react/icons/IconCaretLeftFilled";
 import IconLinkFilled from "@tabler/icons-react/icons/IconLinkFilled";
 import { Meter } from "./fields";
+import { usePhase } from "./when";
 
 /** What the organizer already saw this visit, so moving between pages shows content at once and refreshes behind it. */
 export const cache = { email: "", list: undefined as ManagedEvent[] | undefined };
@@ -30,6 +31,14 @@ const states = {
   CLOSED: ["secondary", "Closed"],
 } as const;
 export function StatusBadge({ item }: { item: ManagedEvent }) {
+  const phase = usePhase(item);
+  if (item.status === "PUBLISHED" && phase?.live)
+    return (
+      <span className="inline-flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-0.5 text-xs font-medium text-success">
+        <span aria-hidden className="pulse size-1.5 rounded-full bg-success" />
+        Live now
+      </span>
+    );
   const [variant, label] =
     item.status === "PUBLISHED" && ended(item)
       ? (["secondary", "Ended"] as const)
@@ -69,12 +78,12 @@ export function Capacity({ item }: { item: ManagedEvent }) {
   );
 }
 
-/** The three numbers an organizer watches on the day. They roll when a check-in lands. */
+/** The three numbers an organizer watches on the day, read at a glance. They roll when a check-in lands. */
 export function EventStats({ item }: { item: ManagedEvent }) {
   const left = Math.max(0, item.capacity - item.registeredCount);
-  const cell = "min-w-0 rounded-2xl border bg-card p-4 max-sm:p-3";
+  const cell = "min-w-0 px-4 py-3 first:ps-0 max-sm:px-3 max-sm:first:ps-0";
   return (
-    <div className="grid grid-cols-3 gap-3">
+    <div className="grid grid-cols-3 divide-x border-y py-1">
       <Stat role="group" aria-label="Registered" className={cell}>
         <Stat.Content>
           <Stat.Label>Registered</Stat.Label>

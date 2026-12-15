@@ -4,7 +4,6 @@ import { Avatar } from "panelui-web/avatar";
 import { Badge } from "panelui-web/badge";
 import { Button } from "panelui-web/button";
 import { Chip } from "panelui-web/chip";
-import { Frame } from "panelui-web/frame";
 import { Input } from "panelui-web/input";
 import type { Admission, Attendee, ManagedEvent } from "@evently/shared";
 import IconAlertTriangleFilled from "@tabler/icons-react/icons/IconAlertTriangleFilled";
@@ -129,11 +128,14 @@ export function Guests({
   const [message, setMessage] = useState("");
   const [problem, setProblem] = useState("");
   const needle = filter.trim().toLowerCase();
-  const matches = rows?.filter(
-    (row) =>
-      (attendance === "All" || (attendance === "Waiting") === (row.status === "REGISTERED")) &&
-      `${row.attendeeName} ${row.email}`.toLowerCase().includes(needle),
-  );
+  const matches = rows
+    ?.filter(
+      (row) =>
+        (attendance === "All" || (attendance === "Waiting") === (row.status === "REGISTERED")) &&
+        `${row.attendeeName} ${row.email}`.toLowerCase().includes(needle),
+    )
+    // Whoever is still to arrive sits on top, so the desk never scrolls past checked-in guests.
+    .sort((a, b) => Number(a.status === "CHECKED_IN") - Number(b.status === "CHECKED_IN"));
   const shownError = problem || error;
   return (
     <section className="grid gap-5">
@@ -210,20 +212,15 @@ export function Guests({
       </Chip.Group>
       {message && <Notice tone="success">{message}</Notice>}
       {shownError && <Notice tone="destructive">{shownError}</Notice>}
-      <Frame variant="band">
-        <Frame.Header>
-          <Frame.Title as="h2">Guest list</Frame.Title>
-          {rows && (
-            <Frame.Action>
-              <span className="text-sm text-muted-foreground tabular-nums">
-                {matches?.length === rows.length
-                  ? `${rows.length} ${rows.length === 1 ? "guest" : "guests"}`
-                  : `${matches?.length ?? 0} of ${rows.length}`}
-              </span>
-            </Frame.Action>
-          )}
-        </Frame.Header>
-        <Frame.Panel>
+      <div>
+        {rows && (
+          <p className="mb-2 text-sm text-muted-foreground tabular-nums">
+            {matches?.length === rows.length
+              ? `${rows.length} ${rows.length === 1 ? "guest" : "guests"}`
+              : `${matches?.length ?? 0} of ${rows.length}`}
+          </p>
+        )}
+        <div className="border-y">
           {!rows ? (
             <p role="status" className="p-6 text-muted-foreground">
               {error ? "Could not load the guest list." : "Loading guests…"}
@@ -288,8 +285,8 @@ export function Guests({
               ))}
             </ul>
           )}
-        </Frame.Panel>
-      </Frame>
+        </div>
+      </div>
       {!!rows?.length && rows.some((row) => row.status === "REGISTERED") && (
         <p className="text-sm text-muted-foreground">
           Guests with their ticket go faster at{" "}
@@ -362,10 +359,12 @@ function Verdict({ outcome }: { outcome: Outcome }) {
 }
 
 export function CheckIn({
+  item,
   rows,
   admission,
   findGuest,
 }: {
+  item: ManagedEvent;
   rows?: Attendee[];
   admission: ReturnType<typeof useAdmission>;
   findGuest: () => void;
@@ -376,6 +375,17 @@ export function CheckIn({
   const field = useRef<HTMLInputElement>(null);
   const seen = useRef({ code: "", at: 0 });
   const { check, fail, busy, outcome } = admission;
+  // "/" jumps to the code field from anywhere on the tab, so a keyboard desk never reaches for the mouse.
+  useEffect(() => {
+    const jump = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest("input, textarea, [contenteditable]");
+      if (e.key !== "/" || typing || e.metaKey || e.ctrlKey || e.altKey) return;
+      e.preventDefault();
+      field.current?.focus();
+    };
+    window.addEventListener("keydown", jump);
+    return () => window.removeEventListener("keydown", jump);
+  }, []);
   const handleScan = useRef(check);
   useEffect(() => {
     handleScan.current = check;
@@ -425,7 +435,10 @@ export function CheckIn({
     .slice(0, 5);
   return (
     <section className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-      <div className="relative grid min-h-80 place-content-center justify-items-center gap-4 overflow-hidden rounded-3xl bg-foreground p-6 text-center text-background max-lg:aspect-[4/5] max-sm:min-h-72 max-sm:aspect-auto lg:min-h-[30rem]">
+      <div className="relative grid min-h-80 place-content-center justify-items-center gap-4 overflow-hidden rounded-3xl bg-foreground p-6 text-center text-background dark:border dark:bg-card dark:text-foreground max-lg:aspect-[4/5] max-sm:min-h-72 max-sm:aspect-auto lg:min-h-[30rem]">
+        <span className="absolute top-4 left-4 z-10 rounded-full bg-background/90 px-3 py-1 text-sm font-medium text-foreground tabular-nums backdrop-blur">
+          {item.checkedInCount} of {item.registeredCount} checked in
+        </span>
         {camera ? (
           <>
             <video
@@ -443,7 +456,7 @@ export function CheckIn({
         ) : (
           <>
             <IconCameraFilled aria-hidden className="size-14 opacity-90" />
-            <p className="max-w-60 text-background/80">
+            <p className="max-w-60 opacity-80">
               Point the camera at a guest's QR ticket. It checks them in on its own.
             </p>
           </>
@@ -484,7 +497,7 @@ export function CheckIn({
             autoComplete="off"
             spellCheck={false}
             onChange={(e) => setCode(e.target.value)}
-            description="26 characters from the ticket"
+            description="26 characters from the ticket. Press / to jump here."
           />
           <Button type="submit" size="lg" loading={busy} disabled={!code.trim()}>
             Check in

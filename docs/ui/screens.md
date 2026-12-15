@@ -86,7 +86,7 @@ Every data-driven screen needs:
 
 ## Navigation
 
-Keep the organizer shell compact. Use a clear event context and direct access to event management, attendees, check-in and export. Do not add unnecessary nested navigation or separate dashboards for every small feature.
+Guests can add an event to their calendar (an .ics file made in the browser) and share its link. An organizer can duplicate an event into a new draft that keeps the venue, description and capacity and asks for new dates. Keep the organizer shell compact. Use a clear event context and direct access to event management, attendees, check-in and export. Do not add unnecessary nested navigation or separate dashboards for every small feature.
 
 ## Operational feedback
 

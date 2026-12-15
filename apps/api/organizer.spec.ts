@@ -211,7 +211,14 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     await button("Close registration").click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Close registration" }).click();
     await expect(page.getByText("Registration closed.")).toBeVisible();
+    // A duplicate keeps the venue and capacity, asks for new dates, and warns before it is thrown away.
+    await page.getByRole("link", { name: "Duplicate" }).click();
+    await expect(page.getByText("Copied from Night market. Choose new dates.")).toBeVisible();
+    await expect(page.getByLabel("Event title")).toHaveValue("Copy of Night market");
+    await expect(page.getByLabel("Venue")).toHaveValue("River hall");
+    await expect(page.getByRole("button", { name: /^Start date/ })).toContainText("Pick a date");
     await page.getByRole("link", { name: "My events" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
     await button("Closed").click();
     await expect(page.getByRole("heading", { name: "Night market" })).toBeVisible();
     await page.getByRole("link", { name: "Check-in" }).click();

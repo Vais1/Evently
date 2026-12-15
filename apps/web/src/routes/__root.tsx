@@ -21,8 +21,16 @@ export const Route = createRootRoute({
     </section>
   ),
   component: () => (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Sets the saved or system theme before first paint, so a dark screen never flashes light. */}
+        <script
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: a fixed literal, no user input
+          dangerouslySetInnerHTML={{
+            __html:
+              'try{var t=localStorage.getItem("theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches))document.documentElement.classList.add("dark")}catch(e){}',
+          }}
+        />
         <HeadContent />
       </head>
       <body>

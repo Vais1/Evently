@@ -10,6 +10,8 @@ import IconCaretDownFilled from "@tabler/icons-react/icons/IconCaretDownFilled";
 import IconCompassFilled from "@tabler/icons-react/icons/IconCompassFilled";
 import IconLayoutDashboardFilled from "@tabler/icons-react/icons/IconLayoutDashboardFilled";
 import IconLockFilled from "@tabler/icons-react/icons/IconLockFilled";
+import IconMoonFilled from "@tabler/icons-react/icons/IconMoonFilled";
+import IconSunFilled from "@tabler/icons-react/icons/IconSunFilled";
 import IconPlusFilled from "@tabler/icons-react/icons/IconPlusFilled";
 import IconTicketFilled from "@tabler/icons-react/icons/IconTicketFilled";
 import IconUserFilled from "@tabler/icons-react/icons/IconUserFilled";
@@ -46,7 +48,7 @@ export function Header() {
                 className="h-11 data-active:bg-accent data-active:text-primary"
               >
                 <span className="flex items-center gap-2">
-                  <IconCompassFilled aria-hidden className="size-4" />
+                  <IconCompassFilled aria-hidden className="size-4 max-sm:hidden" />
                   Explore
                 </span>
               </NavigationMenu.Link>
@@ -58,18 +60,45 @@ export function Header() {
                 className="h-11 data-active:bg-accent data-active:text-primary"
               >
                 <span className="flex items-center gap-2">
-                  <IconLayoutDashboardFilled aria-hidden className="size-4" />
+                  <IconLayoutDashboardFilled aria-hidden className="size-4 max-sm:hidden" />
                   Organizer
                 </span>
               </NavigationMenu.Link>
             </NavigationMenu.Item>
           </NavigationMenu.List>
-          <NavigationMenu.Actions className="ml-auto">
+          <NavigationMenu.Actions className="ml-auto gap-1">
+            <ThemeToggle />
             <Account />
           </NavigationMenu.Actions>
         </NavigationMenu>
       </div>
     </header>
+  );
+}
+
+function ThemeToggle() {
+  // Unknown until mounted: the saved choice lives in the browser, not on the server.
+  const [dark, setDark] = useState<boolean>();
+  useEffect(() => setDark(document.documentElement.classList.contains("dark")), []);
+  if (dark === undefined) return <span className="block size-11" />;
+  return (
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      onClick={() => {
+        const next = !dark;
+        document.documentElement.classList.toggle("dark", next);
+        try {
+          localStorage.setItem("theme", next ? "dark" : "light");
+        } catch {
+          // Private mode: the choice lasts for this visit only.
+        }
+        setDark(next);
+      }}
+    >
+      {dark ? <IconSunFilled aria-hidden /> : <IconMoonFilled aria-hidden />}
+    </Button>
   );
 }
 

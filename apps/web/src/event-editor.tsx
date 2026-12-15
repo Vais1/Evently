@@ -82,16 +82,30 @@ function validate(values: Values, floor: number): Errors {
   return errors;
 }
 
+/** A duplicate keeps what stays the same between events and asks for new dates. */
+function fromTemplate(template: ManagedEvent): Values {
+  return {
+    ...fromItem(template),
+    title: `Copy of ${template.title}`.slice(0, 140),
+    startDate: "",
+    startTime: "",
+    endDate: "",
+    endTime: "",
+  };
+}
+
 export function Editor({
   item,
+  template,
   saved,
 }: {
   item?: ManagedEvent;
+  template?: ManagedEvent;
   saved: (item: ManagedEvent) => void;
 }) {
   const formId = useId();
-  const [values, setValues] = useState(() => fromItem(item));
-  const base = useRef(JSON.stringify(values));
+  const [values, setValues] = useState(() => (template ? fromTemplate(template) : fromItem(item)));
+  const base = useRef(JSON.stringify(template ? fromItem() : values));
   const [errors, setErrors] = useState<Errors>({});
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
@@ -111,7 +125,7 @@ export function Editor({
   );
   // A change made elsewhere (a banner upload) refreshes the form only when nothing is being edited.
   useEffect(() => {
-    if (unsaved.current) return;
+    if (!item || unsaved.current) return;
     const next = fromItem(item);
     base.current = JSON.stringify(next);
     setValues(next);
@@ -189,9 +203,6 @@ export function Editor({
   return (
     <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
       <Frame variant="band" className="min-w-0">
-        <Frame.Header>
-          <Frame.Title as="h2">Event details</Frame.Title>
-        </Frame.Header>
         <Frame.Panel>
           <form
             id={formId}

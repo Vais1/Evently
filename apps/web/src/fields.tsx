@@ -47,7 +47,7 @@ export function DateTimeField({
   return (
     <fieldset className="grid min-w-0 gap-2">
       <legend className="mb-2 text-sm font-medium">{label} (MYT)</legend>
-      <div className="grid grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-2">
+      <div className="grid gap-2 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <DatePicker
           open={open}
           onOpenChange={setOpen}

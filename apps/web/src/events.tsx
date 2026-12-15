@@ -2,6 +2,10 @@ import { Badge } from "panelui-web/badge";
 import { Button } from "panelui-web/button";
 import { Spinner } from "panelui-web/spinner";
 import type { PublicEvent } from "@evently/shared";
+import IconShare3Filled from "@tabler/icons-react/icons/IconShare3Filled";
+import { useState } from "react";
+import { addToCalendar } from "./calendar";
+import { usePhase } from "./when";
 import IconCalendarEventFilled from "@tabler/icons-react/icons/IconCalendarEventFilled";
 import IconMapPinFilled from "@tabler/icons-react/icons/IconMapPinFilled";
 export async function read<T>(path: string): Promise<T | null> {
@@ -108,5 +112,65 @@ export function Availability({ event: e }: { event: PublicEvent }) {
     <Badge variant={n ? "success" : "destructive"} dot>
       {n ? `${n} ${n === 1 ? "spot" : "spots"} left` : "Event full"}
     </Badge>
+  );
+}
+
+/** Where the event sits in time, set over its picture. Live events pulse. Nothing shows for far-off dates. */
+export function WhenBadge({
+  event,
+  className = "",
+}: {
+  event: Pick<PublicEvent, "startsAt" | "endsAt">;
+  className?: string;
+}) {
+  const phase = usePhase(event);
+  if (!phase) return null;
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full bg-background/90 px-2.5 py-1 text-xs font-medium text-foreground backdrop-blur ${className}`}
+    >
+      <span
+        aria-hidden
+        className={`size-1.5 rounded-full ${phase.live ? "pulse bg-success" : phase.soon ? "bg-primary" : "bg-muted-foreground"}`}
+      />
+      {phase.label}
+    </span>
+  );
+}
+
+/** The two things a guest does next with an event they want to attend. */
+export function EventActions({
+  event,
+}: {
+  event: Pick<PublicEvent, "eventId" | "title" | "venue" | "startsAt" | "endsAt"> & {
+    description?: string;
+  };
+}) {
+  const [shared, setShared] = useState("Share");
+  return (
+    <div className="flex flex-wrap gap-3 print:hidden">
+      <Button variant="outline" onClick={() => addToCalendar(event)}>
+        <IconCalendarEventFilled aria-hidden />
+        Add to calendar
+      </Button>
+      <Button
+        variant="outline"
+        onClick={async () => {
+          const url = `${location.origin}/events/${event.eventId}`;
+          try {
+            if (navigator.share) await navigator.share({ title: event.title, url });
+            else {
+              await navigator.clipboard.writeText(url);
+              setShared("Link copied");
+            }
+          } catch {
+            // A dismissed share sheet is not an error.
+          }
+        }}
+      >
+        <IconShare3Filled aria-hidden />
+        <span role="status">{shared}</span>
+      </Button>
+    </div>
   );
 }

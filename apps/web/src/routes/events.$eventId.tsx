@@ -8,7 +8,19 @@ import IconCircleCheckFilled from "@tabler/icons-react/icons/IconCircleCheckFill
 import { validate, type PublicEvent, type Ticket, type ApiError } from "@evently/shared";
 import { useState, useRef, useEffect } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Availability, Banner, Metadata, Pending, read, Failure, eventTime } from "../events";
+import {
+  Availability,
+  Banner,
+  EventActions,
+  Metadata,
+  Pending,
+  WhenBadge,
+  read,
+  Failure,
+  eventTime,
+} from "../events";
+import { addToCalendar } from "../calendar";
+import IconCalendarEventFilled from "@tabler/icons-react/icons/IconCalendarEventFilled";
 export const Route = createFileRoute("/events/$eventId")({
   loader: ({ params }) => read<PublicEvent | null>(`/${encodeURIComponent(params.eventId)}`),
   pendingComponent: Pending,
@@ -49,13 +61,19 @@ function Registration({ event }: { event: PublicEvent }) {
   return (
     <div className="enter grid items-start gap-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(22rem,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12">
       <section className="min-w-0">
-        <Banner
-          event={event}
-          className="rounded-2xl max-lg:max-h-[34vh]"
-          transition={`banner-${event.eventId}`}
-        />
+        <div className="relative overflow-hidden rounded-3xl">
+          <Banner
+            event={event}
+            className="max-lg:max-h-[34vh]"
+            transition={`banner-${event.eventId}`}
+          />
+          <WhenBadge event={event} className="absolute top-4 left-4" />
+        </div>
         <h1 className="mt-6 mb-4">{event.title}</h1>
         <Metadata event={event} />
+        <div className="mt-5">
+          <EventActions event={event} />
+        </div>
       </section>
       <aside className="min-w-0 lg:sticky lg:top-24 lg:col-start-2 lg:row-span-2 lg:row-start-1">
         <Frame variant="band">
@@ -254,8 +272,17 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
           </div>
           <div
             ref={qr}
-            className="grid justify-items-center gap-1 border-t-2 border-dashed px-3 pt-2 pb-6"
+            className="relative grid justify-items-center gap-1 border-t-2 border-dashed px-3 pt-2 pb-6"
           >
+            {/* Notches where the ticket tears off. */}
+            <span
+              aria-hidden
+              className="absolute -top-3 -left-3 size-6 rounded-full bg-background"
+            />
+            <span
+              aria-hidden
+              className="absolute -top-3 -right-3 size-6 rounded-full bg-background"
+            />
             <QRCodeSVG
               title="Entry QR code"
               value={ticket.qrPayload}
@@ -278,6 +305,10 @@ function Confirmation({ ticket }: { ticket: Ticket }) {
         <Button size="lg" loading={saving} onClick={download}>
           <IconDownloadFilled aria-hidden />
           Save ticket
+        </Button>
+        <Button size="lg" variant="outline" onClick={() => addToCalendar(ticket.event)}>
+          <IconCalendarEventFilled aria-hidden />
+          Add to calendar
         </Button>
         <Button size="lg" variant="outline" onClick={() => window.print()}>
           Print or save as PDF
