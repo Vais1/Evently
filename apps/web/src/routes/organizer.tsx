@@ -2,7 +2,6 @@ import { createFileRoute, Link, useBlocker, useNavigate } from "@tanstack/react-
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertDialog } from "panelui-web/alert-dialog";
 import { Button, buttonVariants } from "panelui-web/button";
-import { Chip } from "panelui-web/chip";
 import { Frame } from "panelui-web/frame";
 import { Spinner } from "panelui-web/spinner";
 import { Tabs } from "panelui-web/tabs";
@@ -16,6 +15,7 @@ import IconCopyFilled from "@tabler/icons-react/icons/IconCopyFilled";
 import IconPlusFilled from "@tabler/icons-react/icons/IconPlusFilled";
 import IconTicketFilled from "@tabler/icons-react/icons/IconTicketFilled";
 import IconUserFilled from "@tabler/icons-react/icons/IconUserFilled";
+import SegmentedControl from "../arc/segmented-control/segmented-control";
 import { CheckIn, Guests, useAdmission } from "../attendance";
 import { Editor } from "../event-editor";
 import { Banner, Metadata } from "../events";
@@ -229,19 +229,23 @@ function Dashboard() {
         </div>
       ) : (
         <>
-          <Chip.Group
-            multiple={false}
-            value={[status]}
-            onValueChange={(next) => next[0] && setStatus(String(next[0]))}
-            aria-label="Filter events"
-            className="mb-5"
-          >
-            {["All", "Published", "Draft", "Closed"].map((value) => (
-              <Chip key={value} value={value} size="lg">
-                {value}
-              </Chip>
-            ))}
-          </Chip.Group>
+          <div data-arc className="mb-5 max-w-md">
+            <SegmentedControl
+              label="Filter events"
+              fullWidth
+              value={status}
+              onValueChange={setStatus}
+              options={["All", "Published", "Draft", "Closed"].map((value) => ({
+                value,
+                label: value,
+                accessory: (
+                  <span className="tabular-nums text-muted-foreground max-[360px]:hidden">
+                    {list.filter((e) => value === "All" || e.status === value.toUpperCase()).length}
+                  </span>
+                ),
+              }))}
+            />
+          </div>
           {!shown?.length ? (
             <p role="status" className="py-10 text-center text-muted-foreground">
               No {status.toLowerCase()} events.
@@ -534,7 +538,7 @@ function EventView({
             <>
               <CopyLink eventId={item.eventId} />
               <Link
-                className={buttonVariants({ variant: "outline" })}
+                className={buttonVariants({ variant: "outline", size: "lg" })}
                 to="/events/$eventId"
                 params={{ eventId: item.eventId }}
                 target="_blank"
@@ -545,7 +549,7 @@ function EventView({
             </>
           )}
           <Link
-            className={buttonVariants({ variant: "outline" })}
+            className={buttonVariants({ variant: "outline", size: "lg" })}
             to="/organizer"
             search={{ view: "new", from: item.eventId }}
           >

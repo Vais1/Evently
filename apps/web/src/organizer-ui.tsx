@@ -1,12 +1,11 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Badge } from "panelui-web/badge";
-import { Button } from "panelui-web/button";
 import { RollingNumber } from "panelui-web/rolling-number";
 import { Stat } from "panelui-web/stat";
 import type { ManagedEvent } from "@evently/shared";
 import IconCaretLeftFilled from "@tabler/icons-react/icons/IconCaretLeftFilled";
-import IconLinkFilled from "@tabler/icons-react/icons/IconLinkFilled";
+import { CopyButton } from "./arc/copy-button/copy-button";
 import { Meter } from "./fields";
 import { usePhase } from "./when";
 
@@ -114,21 +113,12 @@ export function EventStats({ item }: { item: ManagedEvent }) {
 }
 
 export function CopyLink({ eventId }: { eventId: string }) {
-  const [label, setLabel] = useState("Copy event link");
+  // The address is read after mount, so the server and browser render the same markup.
+  const [url, setUrl] = useState("");
+  useEffect(() => setUrl(`${location.origin}/events/${eventId}`), [eventId]);
   return (
-    <Button
-      variant="outline"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(`${location.origin}/events/${eventId}`);
-          setLabel("Link copied");
-        } catch {
-          setLabel("Copy failed. Open the public page.");
-        }
-      }}
-    >
-      <IconLinkFilled aria-hidden />
-      <span role="status">{label}</span>
-    </Button>
+    <div data-arc>
+      <CopyButton value={url} label="Copy event link" disabled={!url} />
+    </div>
   );
 }

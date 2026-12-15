@@ -13,6 +13,7 @@
     "@tanstack/react-router": "1.171.0",
     "better-auth": "^1.7.30",
     "hono": "5.0.2",
+    "motion": "^15.0.3",
     "panelui-web": "^0.21.0",
     "qr-scanner": "^1.4.2",
     "qrcode.react": "^4.2.0",

@@ -14,8 +14,8 @@
 | Data access | AWS SDK for JavaScript v3 | DynamoDB transactions and S3 operations |
 | Object storage | Amazon S3 | Banners, exports, backups and release artifacts |
 | Authentication | Better Auth, stateless Google OAuth | Organizer identity and sessions |
-| Primary UI library | UI Arc (`uiarc.dev`) | Default application components |
-| Specialist UI library | Panel UI Web | Select data-rich components only |
+| UI library | Panel UI Web | Components and design system |
+| Motion and selected components | UI Arc (`uiarc.dev`) | Motion rules, plus five vendored components where Panel UI has none or Arc is the documented pick |
 | Icons | Tabler Icons | Consistent icon system |
 | Infrastructure as Code | Terraform | Repeatable AWS provisioning |
 

@@ -20,7 +20,7 @@ Review the actual repository and implementation against:
 - Verify ALB path rules, health endpoints, target groups and ASG attachment.
 - Verify two AZs, IAM role scope, Security Groups, gateway endpoints and CloudWatch alarms.
 - Verify tests cover success, failure, concurrency and authorization.
-- Verify the UI uses Panel UI Web components and follows UI Arc's motion rules.
+- Verify the UI uses Panel UI Web components, only the vendored Arc components listed in `docs/ui/design-system.md`, and UI Arc's motion rules.
 - Verify no excluded stack or feature was reintroduced.
 - Verify actual AWS costs against the budget ceiling.
 - Verify every claim in the report has evidence.

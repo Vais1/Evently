@@ -3,7 +3,6 @@ import { AlertDialog } from "panelui-web/alert-dialog";
 import { Avatar } from "panelui-web/avatar";
 import { Badge } from "panelui-web/badge";
 import { Button } from "panelui-web/button";
-import { Chip } from "panelui-web/chip";
 import { Input } from "panelui-web/input";
 import type { Admission, Attendee, ManagedEvent } from "@evently/shared";
 import IconAlertTriangleFilled from "@tabler/icons-react/icons/IconAlertTriangleFilled";
@@ -14,6 +13,7 @@ import IconDownloadFilled from "@tabler/icons-react/icons/IconDownloadFilled";
 import IconSearchFilled from "@tabler/icons-react/icons/IconSearchFilled";
 import IconTicketFilled from "@tabler/icons-react/icons/IconTicketFilled";
 import IconUserFilled from "@tabler/icons-react/icons/IconUserFilled";
+import SegmentedControl from "./arc/segmented-control/segmented-control";
 import { RequestError, failure, request } from "./organizer-api";
 import { Notice, TextField } from "./ui";
 
@@ -198,18 +198,28 @@ export function Guests({
           </Button>
         </div>
       </div>
-      <Chip.Group
-        multiple={false}
-        value={[attendance]}
-        onValueChange={(next) => next[0] && setAttendance(String(next[0]))}
-        aria-label="Filter guests"
-      >
-        {["All", "Waiting", "Checked in"].map((value) => (
-          <Chip key={value} value={value} size="lg">
-            {value}
-          </Chip>
-        ))}
-      </Chip.Group>
+      <div data-arc className="max-w-md">
+        <SegmentedControl
+          label="Filter guests"
+          fullWidth
+          value={attendance}
+          onValueChange={setAttendance}
+          options={["All", "Waiting", "Checked in"].map((value) => ({
+            value,
+            label: value,
+            accessory: rows && (
+              <span className="tabular-nums text-muted-foreground max-[360px]:hidden">
+                {
+                  rows.filter(
+                    (row) =>
+                      value === "All" || (value === "Waiting") === (row.status === "REGISTERED"),
+                  ).length
+                }
+              </span>
+            ),
+          }))}
+        />
+      </div>
       {message && <Notice tone="success">{message}</Notice>}
       {shownError && <Notice tone="destructive">{shownError}</Notice>}
       <div>

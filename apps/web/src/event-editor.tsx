@@ -1,18 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { AlertDialog } from "panelui-web/alert-dialog";
 import { Badge } from "panelui-web/badge";
 import { Button } from "panelui-web/button";
 import { Field } from "panelui-web/field";
 import { Frame } from "panelui-web/frame";
-import { Input } from "panelui-web/input";
 import { Textarea } from "panelui-web/textarea";
 import type { ManagedEvent } from "@evently/shared";
 import IconCircleCheckFilled from "@tabler/icons-react/icons/IconCircleCheckFilled";
-import IconCircleMinusFilled from "@tabler/icons-react/icons/IconCircleMinusFilled";
-import IconPhotoFilled from "@tabler/icons-react/icons/IconPhotoFilled";
-import IconCirclePlusFilled from "@tabler/icons-react/icons/IconCirclePlusFilled";
 import IconSendFilled from "@tabler/icons-react/icons/IconSendFilled";
 import IconLockFilled from "@tabler/icons-react/icons/IconLockFilled";
+import { ConfirmMorph } from "./arc/confirm-morph/confirm-morph";
+import { FileDropzone } from "./arc/file-dropzone/file-dropzone";
+import { NumberField } from "./arc/number-field/number-field";
 import { DateTimeField } from "./fields";
 import { failure, request } from "./organizer-api";
 import { remember } from "./organizer-ui";
@@ -47,7 +45,7 @@ function fromItem(item?: ManagedEvent): Values {
     startTime,
     endDate,
     endTime,
-    capacity: item ? String(item.capacity) : "",
+    capacity: item ? String(item.capacity) : "50",
   };
 }
 const moment = (date: string, time: string) => new Date(`${date}T${time}:00+08:00`);
@@ -150,8 +148,8 @@ export function Editor({
       endTime: old.endTime || "11:00",
     }));
 
-  async function commit(action: "save" | "publish" | "close") {
-    if (pending) return;
+  async function commit(action: "save" | "publish" | "close"): Promise<boolean> {
+    if (pending) return false;
     setMessage("");
     setError("");
     const issues = validate(values, Math.max(1, item?.registeredCount ?? 0));
@@ -161,7 +159,7 @@ export function Editor({
     ).find((key) => issues[key]);
     if (first) {
       document.getElementById(`${formId}-${first}`)?.focus();
-      return;
+      return false;
     }
     setPending(true);
     try {
@@ -196,8 +194,10 @@ export function Editor({
             ? "Event published."
             : "Changes saved.",
       );
+      return true;
     } catch (e) {
       setError(failure(e));
+      return false;
     } finally {
       setPending(false);
     }
@@ -281,7 +281,7 @@ export function Editor({
               <CapacityField
                 id={`${formId}-capacity`}
                 value={values.capacity}
-                error={errors.capacity}
+                floor={Math.max(1, item?.registeredCount ?? 0)}
                 onChange={(value) => set("capacity", value)}
               />
             </fieldset>
@@ -340,55 +340,33 @@ export function Editor({
 function CapacityField({
   id,
   value,
-  error,
+  floor,
   onChange,
 }: {
   id: string;
   value: string;
-  error?: string;
+  floor: number;
   onChange: (value: string) => void;
 }) {
-  const number = Number(value) || 0;
-  const step = (by: number) => onChange(String(Math.max(1, number + by)));
   return (
-    <Field invalid={Boolean(error)}>
-      <Field.Label>Capacity</Field.Label>
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-lg"
-          aria-label="One fewer spot"
-          onClick={() => step(-1)}
-        >
-          <IconCircleMinusFilled aria-hidden />
-        </Button>
-        <Input
-          id={id}
-          size="lg"
-          inputMode="numeric"
-          autoComplete="off"
-          className="min-w-0 text-center tabular-nums"
-          value={value}
-          aria-invalid={error ? true : undefined}
-          onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, 6))}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="icon-lg"
-          aria-label="One more spot"
-          onClick={() => step(1)}
-        >
-          <IconCirclePlusFilled aria-hidden />
-        </Button>
-      </div>
-      {error ? (
-        <Field.Error match>{error}</Field.Error>
-      ) : (
-        <Field.Description>Registration stops when every spot is taken.</Field.Description>
-      )}
-    </Field>
+    <div data-arc>
+      <NumberField
+        id={id}
+        label="Capacity"
+        size="lg"
+        value={Math.max(floor, Number(value) || 0)}
+        min={floor}
+        max={999999}
+        suffix={(n) => (n === 1 ? " spot" : " spots")}
+        description="Registration stops when every spot is taken."
+        limitHint={(edge, limit) =>
+          edge === "min" && floor > 1
+            ? `${limit} already registered`
+            : `${edge === "min" ? "Min" : "Max"} ${limit}`
+        }
+        onValueChange={(next) => onChange(String(next))}
+      />
+    </div>
   );
 }
 
@@ -402,13 +380,16 @@ function Publishing({
   item?: ManagedEvent;
   formId: string;
   pending: boolean;
-  commit: (action: "close") => Promise<void>;
+  commit: (action: "close") => Promise<boolean>;
 }) {
   const status = item?.status ?? "NEW";
   const copy = {
     NEW: ["Not saved yet", "Save a draft first. Only you can see it until you publish."],
     DRAFT: ["Draft", "Only you can see this. Publish when the details and banner are ready."],
-    PUBLISHED: ["Open for registration", "Guests can find this event and register."],
+    PUBLISHED: [
+      "Open for registration",
+      "Guests can find this event and register. Closing is permanent. Check-in and exports keep working.",
+    ],
     CLOSED: ["Registration closed", "You can still check in guests and export attendance."],
   }[status];
   return (
@@ -440,152 +421,67 @@ function Publishing({
           </Button>
         )}
         {status === "PUBLISHED" && (
-          <AlertDialog>
-            <AlertDialog.Trigger render={<Button size="lg" variant="outline" disabled={pending} />}>
-              <IconLockFilled aria-hidden />
-              Close registration
-            </AlertDialog.Trigger>
-            <AlertDialog.Content tone="destructive" size="sm">
-              <AlertDialog.Title>Close registration?</AlertDialog.Title>
-              <AlertDialog.Description>
-                No one new can register, and it cannot be reopened. You can still check in guests
-                who already have a ticket.
-              </AlertDialog.Description>
-              <AlertDialog.Footer>
-                <AlertDialog.Cancel>Keep open</AlertDialog.Cancel>
-                <AlertDialog.Action onClick={() => commit("close")}>
-                  Close registration
-                </AlertDialog.Action>
-              </AlertDialog.Footer>
-            </AlertDialog.Content>
-          </AlertDialog>
+          <div data-arc>
+            <ConfirmMorph
+              label="Close registration"
+              icon={<IconLockFilled aria-hidden size={16} />}
+              prompt="Close for good?"
+              confirmLabel="Close"
+              cancelLabel="Cancel"
+              pendingLabel="Closing"
+              doneLabel="Closed"
+              disabled={pending}
+              onConfirm={async () => {
+                if (!(await commit("close"))) throw new Error("Could not close registration");
+              }}
+            />
+          </div>
         )}
       </Frame.Panel>
     </Frame>
   );
 }
 
-const FORMATS = ["image/jpeg", "image/png"];
 function BannerCard({ item, saved }: { item: ManagedEvent; saved: (item: ManagedEvent) => void }) {
-  const [file, setFile] = useState<File>();
-  const [preview, setPreview] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [over, setOver] = useState(false);
-  const picker = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
-  useEffect(() => {
-    if (!file) {
-      setPreview("");
-      return;
-    }
-    const url = URL.createObjectURL(file);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [file]);
-  function choose(next?: File) {
-    setMessage("");
-    setError("");
-    if (next && (next.size > 5242880 || !FORMATS.includes(next.type))) {
-      setError("Choose a JPEG or PNG up to 5 MiB.");
-      setFile(undefined);
-      return;
-    }
-    setFile(next);
-  }
-  const shown = preview || item.bannerUrl;
   return (
     <Frame variant="band">
       <Frame.Header>
         <Frame.Title as="h2">Banner</Frame.Title>
       </Frame.Header>
       <Frame.Panel className="grid gap-4 p-5">
-        {/* biome-ignore lint/a11y/noStaticElementInteractions: drag and drop is an extra; the Choose image button is the keyboard path */}
-        <div
-          onDragOver={(e) => {
-            e.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setOver(false);
-            if (!busy) choose(e.dataTransfer.files[0]);
-          }}
-          className={`relative grid aspect-[20/11] place-content-center justify-items-center gap-3 overflow-hidden rounded-xl border-2 border-dashed p-4 text-center transition-colors duration-(--duration-fast) ${over ? "border-primary bg-accent" : "bg-muted"}`}
-        >
-          <input
-            ref={picker}
-            className="sr-only"
-            name="banner"
-            type="file"
-            tabIndex={-1}
-            aria-hidden
-            disabled={busy}
-            accept="image/jpeg,image/png"
-            onChange={(e) => choose(e.target.files?.[0])}
+        {item.bannerUrl && (
+          <img
+            alt="Current event banner"
+            className="aspect-[20/11] w-full rounded-xl object-cover"
+            src={item.bannerUrl}
           />
-          {shown && (
-            <img
-              alt={preview ? "Banner preview" : "Current event banner"}
-              className="absolute inset-0 size-full object-cover"
-              src={shown}
-            />
-          )}
-          {!shown && (
-            <>
-              <IconPhotoFilled aria-hidden className="relative size-9 text-primary" />
-              <p className="relative text-sm text-muted-foreground">
-                Drop an image here. JPEG or PNG, up to 5 MiB.
-              </p>
-            </>
-          )}
-          <Button
-            className="relative"
-            variant={shown ? "secondary" : "outline"}
-            disabled={busy}
-            onClick={() => picker.current?.click()}
-          >
-            {shown ? "Replace image" : "Choose image"}
-          </Button>
-        </div>
-        <Button
-          size="lg"
-          variant="outline"
-          loading={busy}
-          disabled={!file}
-          onClick={async () => {
-            if (!file || busy) return;
-            setBusy(true);
-            setError("");
-            setMessage("");
-            try {
-              const updated = await request<ManagedEvent>(
-                `events/${item.eventId}/banner`,
-                file,
-                "POST",
-                item.version,
-              );
-              remember(updated);
-              saved(updated);
-              setFile(undefined);
-              setMessage("Banner saved.");
-            } catch (err) {
-              setError(failure(err));
-            } finally {
-              setBusy(false);
-            }
-          }}
-        >
-          Upload banner
-        </Button>
-        {error && <Notice tone="destructive">{error}</Notice>}
-        <div role="status">
-          {message && (
-            <Notice tone="success" role="none">
-              {message}
-            </Notice>
-          )}
+        )}
+        <div data-arc>
+          <FileDropzone
+            accept="image/jpeg,image/png"
+            multiple={false}
+            maxFiles={1}
+            maxSize={5242880}
+            label={item.bannerUrl ? "Replace the banner" : "Add a banner"}
+            description="Drop a JPEG or PNG here, or choose one."
+            note="Up to 5 MB. It uploads straight away."
+            onUpload={async (row, { onProgress }) => {
+              if (!row.file) return;
+              try {
+                const updated = await request<ManagedEvent>(
+                  `events/${item.eventId}/banner`,
+                  row.file,
+                  "POST",
+                  item.version,
+                );
+                onProgress(100);
+                remember(updated);
+                saved(updated);
+              } catch (err) {
+                throw new Error(failure(err));
+              }
+            }}
+          />
         </div>
       </Frame.Panel>
     </Frame>

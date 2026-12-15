@@ -104,7 +104,7 @@ This plan is the delivery order for the application and AWS proof. The agent sho
 
 **Work**
 - Build the UI from Panel UI Web components.
-- Follow UI Arc's motion rules for any animation.
+- Follow UI Arc's motion rules for any animation, and use the vendored Arc components listed in `docs/ui/design-system.md` for their jobs.
 - Use Tabler Icons.
 - Unify tokens and styling.
 - Complete responsive, keyboard and accessibility states.

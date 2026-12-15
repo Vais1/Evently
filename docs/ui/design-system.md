@@ -8,9 +8,11 @@ Official docs: https://panelui.dev/docs/web
 
 Every control, field, panel, badge and notice comes from the `panelui-web` npm package. Panels are framed (`Frame`): a muted band with a title around a bordered card. It needs Tailwind CSS 4 and shadcn theme tokens. It is distinct from `panelui-native`. This replaced the earlier UI Arc component layer on 14 December 2026 at the project owner's request.
 
-### UI Arc: motion only
+### UI Arc: motion and five components
 
 Official docs: https://uiarc.dev/docs/introduction
+
+Arc's components are copied into `apps/web/src/arc` (the shadcn registry way) for the jobs where Panel UI has no component or Arc is its documented pick: `FileDropzone`, `NumberField`, `SegmentedControl`, `ConfirmMorph`, `CopyButton` (see the component map). They depend on `motion`. Local changes are listed at the top of each file: icons come from `arc/icons.ts` (Tabler, filled where one exists), Arc's `--accent*` variables are `--arc-accent*` so they cannot collide with Panel UI's `--accent`, and `NumberField` uses proportional digits because DM Sans pads tabular ones. Arc's other tokens are mapped onto the same shadcn roles in `style.css` (the Arc bridge block), so light and dark stay defined in one place. Wrap each Arc component in `<div data-arc>`: that gives it Arc's keyboard focus outline without doubling Panel UI's own rings. Never use an Arc component and a Panel UI component for the same job.
 
 Animate transform and opacity only, one entrance per page, presses at 0.97, hover colour changes in 0.16s, and always honour reduced motion. The easing and duration values live in `apps/web/src/style.css`.
 
@@ -22,7 +24,7 @@ Use Tabler consistently for interface icons, in the solid `...Filled` variants (
 
 ### No native controls
 
-No browser-native date, time, select, file or confirm controls. Dates use `DatePicker`, times `TimePicker`, confirmations `AlertDialog`, account actions `Menu`, section switching `Tabs`. A file input stays visually hidden behind a Panel UI `Button`. Capacity uses `Input` with filled stepper buttons.
+No browser-native date, time, select, file or confirm controls. Dates use `DatePicker`, times `TimePicker`, interrupting confirmations `AlertDialog`, an irreversible action confirmed in place `ConfirmMorph`, account actions `Menu`, section switching `Tabs`, filters `SegmentedControl`. Files use `FileDropzone`, whose input stays hidden. Capacity uses `NumberField`.
 
 ## Themes
 

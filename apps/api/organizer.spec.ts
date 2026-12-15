@@ -92,15 +92,19 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     await page.getByLabel("Venue").fill("Town hall");
     await button("Save draft").click();
     await expect(page.getByText("Choose when it starts.")).toBeVisible();
-    await expect(page.getByText("Enter a whole number of spots, at least 1.")).toBeVisible();
+    // Capacity cannot be left empty: it starts at 50 and the stepper clamps to its limits.
+    const capacity = page.getByRole("spinbutton", { name: "Capacity" });
+    await expect(capacity).toHaveAttribute("aria-valuenow", "50");
     // The pickers are PanelUI components, not the browser's: next month, the 15th, then a typed time.
     await page.getByRole("button", { name: /^Start date/ }).click();
     await page.getByRole("button", { name: "Next month" }).click();
     await page.getByRole("button", { name: /^[A-Z][a-z]{2},? 15 / }).click();
     await page.getByRole("textbox", { name: "Start time" }).fill("6:00 PM");
     await page.getByRole("textbox", { name: "End time" }).fill("9:00 PM");
-    await page.getByRole("button", { name: "One more spot" }).click();
-    await page.getByLabel("Capacity").fill("12");
+    await page.getByRole("button", { name: "Increase Capacity" }).click();
+    await expect(capacity).toHaveAttribute("aria-valuenow", "51");
+    await capacity.fill("12");
+    await expect(capacity).toHaveAttribute("aria-valuenow", "12");
     await button("Save draft").click();
     await expect(button("Publish event")).toBeVisible();
     await page.getByLabel("Venue").fill("River hall");
@@ -115,19 +119,25 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     await expect(page.getByLabel("Venue")).toHaveValue("River hall");
     await button("Save changes").click();
     await expect(page.getByText("Changes saved.")).toBeVisible();
-    await page
-      .locator("input[type=file]")
-      .setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("bad") });
-    await button("Upload banner").click();
-    await expect(page.getByRole("alert")).toContainText("valid JPEG");
+    // The dropzone checks type and size in the browser. The server still checks the bytes.
+    const picker = page.locator("input[type=file]");
+    await picker.setInputFiles({
+      name: "huge.png",
+      mimeType: "image/png",
+      buffer: Buffer.alloc(5242881),
+    });
+    await expect(page.locator("span[title*='larger than']")).toBeVisible();
+    await picker.setInputFiles({
+      name: "bad.png",
+      mimeType: "image/png",
+      buffer: Buffer.from("bad"),
+    });
+    await expect(page.locator("span[title*='valid JPEG']")).toBeVisible();
     const png = await sharp({ create: { width: 40, height: 30, channels: 3, background: "blue" } })
       .png()
       .toBuffer();
-    await page
-      .locator("input[type=file]")
-      .setInputFiles({ name: "valid.png", mimeType: "image/png", buffer: png });
-    await button("Upload banner").click();
-    await expect(page.getByText("Banner saved.")).toBeVisible();
+    await picker.setInputFiles({ name: "valid.png", mimeType: "image/png", buffer: png });
+    await expect(page.getByRole("img", { name: "Current event banner" })).toBeVisible();
     await button("Publish event").click();
     await expect(page.getByText("Event published.")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
@@ -189,7 +199,7 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     await expect(page.getByRole("status").filter({ hasText: "Manual guest" })).toBeVisible();
     await page.getByRole("tab", { name: /Attendees/ }).click();
     await button("Refresh").click();
-    await button("Waiting").click();
+    await page.getByRole("button", { name: /^Waiting/ }).click();
     await expect(page.getByText("Lost ticket", { exact: true })).toBeVisible();
     await page.getByLabel("Find a guest").fill("b@example");
     await button("Verify and check in").click();
@@ -209,7 +219,14 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     ).toBe(true);
     await page.getByRole("tab", { name: "Details" }).click();
     await button("Close registration").click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Close registration" }).click();
+    // The question ignores a press in its first 280 ms so a double click cannot confirm it. Press again until it takes.
+    await expect(async () => {
+      await page
+        .getByRole("group", { name: "Close for good?" })
+        .getByRole("button", { name: "Close", exact: true })
+        .click({ timeout: 1000 });
+      await expect(page.getByText("Registration closed.")).toBeVisible({ timeout: 1500 });
+    }).toPass();
     await expect(page.getByText("Registration closed.")).toBeVisible();
     // A duplicate keeps the venue and capacity, asks for new dates, and warns before it is thrown away.
     await page.getByRole("link", { name: "Duplicate" }).click();
@@ -219,7 +236,7 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     await expect(page.getByRole("button", { name: /^Start date/ })).toContainText("Pick a date");
     await page.getByRole("link", { name: "My events" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click();
-    await button("Closed").click();
+    await page.getByRole("button", { name: /^Closed/ }).click();
     await expect(page.getByRole("heading", { name: "Night market" })).toBeVisible();
     await page.getByRole("link", { name: "Check-in" }).click();
     await page.getByRole("tab", { name: /Attendees/ }).click();

@@ -37,7 +37,17 @@ This maps product responsibilities to component roles. It is not a command to in
 ## Component rules
 
 - Panel UI Web is the component library for every screen.
-- UI Arc supplies motion rules only; do not add its components alongside Panel UI.
+- UI Arc supplies motion rules and five vendored components (below). Use one component per job: where an Arc component is listed, do not also build or import a Panel UI one.
+
+### Arc components in `apps/web/src/arc`
+
+| Job | Component | Used in |
+|---|---|---|
+| Banner upload with type and size checks, progress, retry | `FileDropzone` | Event editor, banner |
+| Capacity with limits and a hint at the limit | `NumberField` | Event editor |
+| Filtering one list into a few views, with counts | `SegmentedControl` | Dashboard, guest list |
+| Irreversible action confirmed in place | `ConfirmMorph` | Close registration |
+| Copy a link | `CopyButton` | Organizer event header |
 - Tabler Icons are used consistently.
 - Do not invent library component names or props. Verify the actual component page and source before installation.
 - Every data-driven component supports loading, empty, error and success states.

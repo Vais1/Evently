@@ -74,3 +74,13 @@ The project owner asked for Panel UI Web components and design, with motion foll
 - No document said what happens after an event finishes. An event is now hidden from the public list and closed to registration once its end time passes. Registration stays open while it is running, for people at the door. Organizers can still check in and export.
 - The design expected an Auto Scaling instance refresh for releases. The Learner Lab denies it, so the setting was removed from Terraform and instances are replaced one at a time by script.
 
+## UI library: Arc components added · 16 December 2026
+
+The project owner asked for both Panel UI Web and Arc components, following Arc's design system. This extends the 14 December decision (Panel UI Web for components, Arc for motion only). It is a narrow extension, not a return to "Arc primary":
+
+- Five Arc components are vendored in `apps/web/src/arc`: `FileDropzone`, `NumberField`, `SegmentedControl`, `ConfirmMorph`, `CopyButton`. Each takes the place of a hand-built control (banner drop area, capacity stepper, filter chips, close-registration dialog, copy button). Panel UI Web has no file input, number field or copy button.
+- Arc's `theme-switch` was not used: it depends on Arc's `Button`, which would duplicate Panel UI's.
+- One new dependency, `motion`, which Arc's components need. Arc's `lucide-react` icons are replaced by Tabler through `arc/icons.ts`, so the icon rule still holds (Loader and Refresh have no filled Tabler glyph).
+- Arc's `foundation.css` is not imported: it redefines `--accent`, `--background`, `--border` and `--foreground`, which Panel UI reads. The tokens the components need are mapped onto the shadcn roles instead.
+- Cost, security and assignment impact: none. The lecturer's brief names no UI library, and no AWS resource changes.
+- Milestone 6 still requires "no duplicate UI primitives": one component per job.
