@@ -28,6 +28,8 @@ No browser-native date, time, select, file or confirm controls. Dates use `DateP
 
 Light and dark share one set of roles in `apps/web/src/style.css` (`:root` and `.dark`). A fixed script in the document head applies the saved or system choice before first paint, and the header button switches it and stores it in `localStorage`. Dark lifts the primary, success, warning and destructive colours so text keeps contrast. Print always uses the light roles.
 
+Text roles keep at least 4.5:1 against the background in both themes, and the `--input` border (field, checkbox and chip outlines) keeps at least 3:1. Recheck both when changing a token. Layouts must fit 320px without horizontal scrolling.
+
 ## Time context
 
 Event times are Malaysia time. `apps/web/src/when.tsx` reads the clock only after mount (so server and browser markup agree) and labels events Live now, Today, Tomorrow or In N days. Live status pulses by scale and opacity and stops under reduced motion.

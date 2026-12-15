@@ -127,7 +127,10 @@ export function Editor({
   useEffect(() => {
     if (!item || unsaved.current) return;
     const next = fromItem(item);
-    base.current = JSON.stringify(next);
+    const json = JSON.stringify(next);
+    // Unchanged on mount and on every refresh that changes nothing here. Writing then could undo a keystroke.
+    if (json === base.current) return;
+    base.current = json;
     setValues(next);
   }, [item]);
 

@@ -81,12 +81,12 @@ export function Capacity({ item }: { item: ManagedEvent }) {
 /** The three numbers an organizer watches on the day, read at a glance. They roll when a check-in lands. */
 export function EventStats({ item }: { item: ManagedEvent }) {
   const left = Math.max(0, item.capacity - item.registeredCount);
-  const cell = "min-w-0 px-4 py-3 first:ps-0 max-sm:px-3 max-sm:first:ps-0";
+  const cell = "min-w-0 px-4 py-3 first:ps-0 max-sm:px-3 max-sm:first:ps-0 max-[360px]:px-2";
   return (
     <div className="grid grid-cols-3 divide-x border-y py-1">
       <Stat role="group" aria-label="Registered" className={cell}>
         <Stat.Content>
-          <Stat.Label>Registered</Stat.Label>
+          <Stat.Label className="whitespace-nowrap">Registered</Stat.Label>
           <Stat.Value size="md" className="tabular-nums">
             <RollingNumber value={item.registeredCount} />
             <Stat.Unit>/ {item.capacity}</Stat.Unit>
@@ -95,7 +95,7 @@ export function EventStats({ item }: { item: ManagedEvent }) {
       </Stat>
       <Stat role="group" aria-label="Checked in" className={cell}>
         <Stat.Content>
-          <Stat.Label>Checked in</Stat.Label>
+          <Stat.Label className="whitespace-nowrap">Checked in</Stat.Label>
           <Stat.Value size="md" className="tabular-nums">
             <RollingNumber value={item.checkedInCount} />
           </Stat.Value>
@@ -103,7 +103,7 @@ export function EventStats({ item }: { item: ManagedEvent }) {
       </Stat>
       <Stat role="group" aria-label="Spots left" className={cell}>
         <Stat.Content>
-          <Stat.Label>Spots left</Stat.Label>
+          <Stat.Label className="whitespace-nowrap">Spots left</Stat.Label>
           <Stat.Value size="md" className="tabular-nums">
             <RollingNumber value={left} />
           </Stat.Value>

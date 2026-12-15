@@ -35,7 +35,7 @@ export function Header() {
         <NavigationMenu variant="bar" aria-label="Main" barClassName="bg-transparent ring-0">
           <Link
             to="/"
-            className="flex min-h-11 items-center gap-2 pr-2 text-xl font-medium tracking-tight sm:pr-5"
+            className="flex min-h-11 items-center gap-2 pr-2 text-xl font-medium tracking-tight max-[360px]:pr-0 sm:pr-5"
           >
             <IconTicketFilled aria-hidden size={30} className="-rotate-12 text-primary" />
             <span className="max-sm:sr-only">Evently</span>
@@ -45,7 +45,7 @@ export function Header() {
               <NavigationMenu.Link
                 active={path === "/" || path.startsWith("/events/")}
                 render={<Link to="/" />}
-                className="h-11 data-active:bg-accent data-active:text-primary"
+                className="h-11 data-active:bg-accent data-active:text-primary max-[360px]:px-2"
               >
                 <span className="flex items-center gap-2">
                   <IconCompassFilled aria-hidden className="size-4 max-sm:hidden" />
@@ -57,7 +57,7 @@ export function Header() {
               <NavigationMenu.Link
                 active={path === "/organizer"}
                 render={<Link to="/organizer" search={{}} />}
-                className="h-11 data-active:bg-accent data-active:text-primary"
+                className="h-11 data-active:bg-accent data-active:text-primary max-[360px]:px-2"
               >
                 <span className="flex items-center gap-2">
                   <IconLayoutDashboardFilled aria-hidden className="size-4 max-sm:hidden" />
@@ -66,7 +66,7 @@ export function Header() {
               </NavigationMenu.Link>
             </NavigationMenu.Item>
           </NavigationMenu.List>
-          <NavigationMenu.Actions className="ml-auto gap-1">
+          <NavigationMenu.Actions className="ml-auto gap-0 sm:gap-1">
             <ThemeToggle />
             <Account />
           </NavigationMenu.Actions>
@@ -142,7 +142,10 @@ function Account() {
         >
           <Avatar name={email} size="sm" fallback={<IconUserFilled aria-hidden size={16} />} />
           <span className="max-w-48 truncate text-sm font-medium max-md:hidden">{email}</span>
-          <IconCaretDownFilled aria-hidden className="size-3.5 text-muted-foreground" />
+          <IconCaretDownFilled
+            aria-hidden
+            className="size-3.5 text-muted-foreground max-sm:hidden"
+          />
         </Menu.Trigger>
         <Menu.Content align="end" className="min-w-56">
           <Menu.Group>

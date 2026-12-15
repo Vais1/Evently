@@ -24,7 +24,7 @@
   --warning: #855600;
   --info: #2f55ad;
   --border: #e5e2de;
-  --input: #d5d1cc;
+  --input: #8f8a85;
   --ring: var(--primary);
   --radius: 0.75rem;
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
@@ -54,7 +54,7 @@
   --warning: #e8b24c;
   --info: #84a8f6;
   --border: #2d2938;
-  --input: #3b3547;
+  --input: #6f6a82;
 }
 
 @theme inline {

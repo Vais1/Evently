@@ -563,16 +563,16 @@ function EventView({
       >
         <Tabs.List aria-label="Event sections" className="[&>[role=tab]]:h-11">
           <Tabs.Trigger value="edit">
-            <IconEditFilled aria-hidden className="size-4" />
+            <IconEditFilled aria-hidden className="size-4 max-[400px]:hidden" />
             Details
           </Tabs.Trigger>
           <Tabs.Trigger value="guests">
-            <IconUserFilled aria-hidden className="size-4" />
+            <IconUserFilled aria-hidden className="size-4 max-[400px]:hidden" />
             Attendees
             <Tabs.Badge>{item.registeredCount}</Tabs.Badge>
           </Tabs.Trigger>
           <Tabs.Trigger value="entry">
-            <IconCameraFilled aria-hidden className="size-4" />
+            <IconCameraFilled aria-hidden className="size-4 max-[400px]:hidden" />
             Check-in
           </Tabs.Trigger>
         </Tabs.List>
