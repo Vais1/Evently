@@ -49,6 +49,18 @@ test("guest journey on a narrow screen", async ({ page }) => {
       await page.getByLabel("Email address").fill("guest@example.org");
       await submit.click();
     }
+    await page.route(
+      "**/registrations",
+      async (route) => {
+        const committed = await route.fetch();
+        expect(committed.status()).toBe(201);
+        await route.abort();
+      },
+      { times: 1 },
+    );
+    await fill();
+    await expect(page.getByText(/could not confirm registration/i)).toBeVisible();
+    await page.reload();
     const issued = page.waitForResponse(
       (response) => response.status() === 201 && response.url().endsWith("/registrations"),
     );

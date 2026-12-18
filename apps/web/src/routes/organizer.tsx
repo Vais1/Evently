@@ -176,9 +176,8 @@ function Dashboard() {
     setProblem("");
     request<ManagedEvent[]>("events")
       .then((data) => {
-        cache.list = data;
-        remember(...data);
-        setList(data);
+        cache.list = data.map(remember);
+        setList(cache.list);
       })
       .catch((e) => {
         if (!(e instanceof RequestError && (e.status === 401 || e.status === 403)))
@@ -371,8 +370,7 @@ function NewEvent({ from }: { from?: string }) {
     if (!from || template) return;
     request<ManagedEvent>(`events/${from}`)
       .then((data) => {
-        remember(data);
-        setTemplate(data);
+        setTemplate(remember(data));
       })
       .catch(() => setFailed(true));
   }, [from, template]);
@@ -401,6 +399,16 @@ function NewEvent({ from }: { from?: string }) {
   );
 }
 
+// Registrations only accumulate and check-in is final, even when the index lags.
+function mergeGuests(previous: Attendee[] = [], incoming: Attendee[]) {
+  const rows = new Map(incoming.map((row) => [row.registrationId, row]));
+  for (const row of previous) {
+    if (row.status === "CHECKED_IN" || !rows.has(row.registrationId))
+      rows.set(row.registrationId, row);
+  }
+  return [...rows.values()];
+}
+
 function EventPage({ id, view }: { id: string; view: Exclude<View, "new"> }) {
   const [item, setItem] = useState(remembered(id));
   const [rows, setRows] = useState<Attendee[]>();
@@ -414,9 +422,8 @@ function EventPage({ id, view }: { id: string; view: Exclude<View, "new"> }) {
         request<ManagedEvent>(base),
         request<Attendee[]>(`${base}/registrations`),
       ]);
-      remember(current);
-      setItem(current);
-      setRows(guests);
+      setItem(remember(current));
+      setRows((old) => mergeGuests(old, guests));
     } catch (e) {
       setGuestError(failure(e));
     }
@@ -425,8 +432,7 @@ function EventPage({ id, view }: { id: string; view: Exclude<View, "new"> }) {
     let live = true;
     request<ManagedEvent>(base)
       .then((data) => {
-        remember(data);
-        if (live) setItem(data);
+        if (live) setItem(remember(data));
       })
       .catch((e) => {
         if (live && !(e instanceof RequestError && (e.status === 401 || e.status === 403)))
@@ -434,7 +440,7 @@ function EventPage({ id, view }: { id: string; view: Exclude<View, "new"> }) {
       });
     request<Attendee[]>(`${base}/registrations`)
       .then((data) => {
-        if (live) setRows(data);
+        if (live) setRows((old) => mergeGuests(old, data));
       })
       .catch((e) => {
         if (live) setGuestError(failure(e));
@@ -444,8 +450,7 @@ function EventPage({ id, view }: { id: string; view: Exclude<View, "new"> }) {
     };
   }, [base]);
   const refresh = useCallback((next: ManagedEvent) => {
-    remember(next);
-    setItem(next);
+    setItem(remember(next));
   }, []);
   if (!item)
     return (

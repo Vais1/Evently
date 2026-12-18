@@ -97,7 +97,10 @@ export function createApp(
       const errors = validate(guest);
       if (errors.name || errors.email)
         return fail(c, 400, "INVALID_GUEST", errors.name ?? errors.email ?? "Invalid details.");
-      const result = await repo.register(c.req.param("eventId"), guest);
+      const retryKey = c.req.header("Idempotency-Key");
+      if (retryKey !== undefined && !/^[a-f0-9]{64}$/.test(retryKey))
+        return fail(c, 400, "INVALID_KEY", "Invalid registration key.");
+      const result = await repo.register(c.req.param("eventId"), guest, retryKey);
       if (typeof result === "string") return fail(c, 409, result, conflicts[result]);
       return c.json(result, 201);
     },

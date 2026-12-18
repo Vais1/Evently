@@ -56,9 +56,11 @@ export function useAdmission(
   const check = useCallback(
     async (
       body: { ticketCode: string } | { registrationId: string },
+      onStart?: () => void,
     ): Promise<{ admitted: boolean; message?: string }> => {
       if (lock.current) return { admitted: false };
       lock.current = true;
+      onStart?.();
       const expected = ++scan.current;
       const id = ++shown.current;
       setBusy(true);
@@ -418,8 +420,9 @@ export function CheckIn({
               seen.current.at = at;
               return;
             }
-            seen.current = { code: data, at };
-            void handleScan.current({ ticketCode: data });
+            void handleScan.current({ ticketCode: data }, () => {
+              seen.current = { code: data, at };
+            });
           },
           { preferredCamera: "environment", returnDetailedScanResult: true },
         );

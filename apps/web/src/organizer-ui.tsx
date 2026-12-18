@@ -13,8 +13,17 @@ import { usePhase } from "./when";
 export const cache = { email: "", list: undefined as ManagedEvent[] | undefined };
 const events = new Map<string, ManagedEvent>();
 export const remembered = (id: string) => events.get(id);
-export function remember(...items: ManagedEvent[]) {
-  for (const item of items) events.set(item.eventId, item);
+export function remember(item: ManagedEvent) {
+  const old = remembered(item.eventId);
+  const latest = old
+    ? {
+        ...(old.version > item.version ? old : item),
+        registeredCount: Math.max(old.registeredCount, item.registeredCount, item.checkedInCount),
+        checkedInCount: Math.max(old.checkedInCount, item.checkedInCount),
+      }
+    : item;
+  events.set(item.eventId, latest);
+  return latest;
 }
 export function forget() {
   cache.email = "";

@@ -95,6 +95,18 @@ test("local event lifecycle, transaction races and rollback", async (t) => {
   await repo.update("a", id, { status: "CLOSED" });
   assert.equal((await repo.published()).length, 0);
   assert.equal(await repo.register(id, guest), "EVENT_CLOSED");
+
+  const retry = await repo.create("a", data);
+  await repo.update("a", retry.eventId, { status: "PUBLISHED" });
+  const key = "a".repeat(64);
+  const issued = await repo.register(retry.eventId, guest, key);
+  assert.ok(typeof issued !== "string");
+  assert.deepEqual(await repo.register(retry.eventId, guest, key), issued);
+  assert.equal(await repo.register(retry.eventId, guest, "b".repeat(64)), "DUPLICATE_EMAIL");
+  assert.equal((await repo.event(retry.eventId))?.registeredCount, 1);
+  await repo.checkIn("a", retry.eventId, issued.ticketCode);
+  assert.equal(await repo.register(retry.eventId, guest, key), "DUPLICATE_EMAIL");
+  await repo.update("a", retry.eventId, { status: "CLOSED" });
 });
 
 test("an ended event is neither listed nor open for registration", async (t) => {

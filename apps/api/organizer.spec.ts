@@ -178,14 +178,27 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
         const timer = setInterval(() => {
           ctx.fillStyle = "white";
           ctx.fillRect(0, 0, 480, 480);
-          ctx.drawImage(img, 110, 110, 260, 260);
+          if (document.body.dataset.scan) ctx.drawImage(img, 110, 110, 260, 260);
           if (!stream.active) clearInterval(timer);
         }, 100);
         return stream;
       };
     }, svg);
     await button("Start camera").click();
-    await expect(page.getByText("Checked in successfully.")).toBeVisible();
+    await page.route(
+      "**/check-ins",
+      async (route) => {
+        await page.evaluate(() => {
+          document.body.dataset.scan = "yes";
+        });
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await page.getByLabel("Ticket code").fill("00000000000000000000000000");
+    await button("Check in").click();
+    await expect(page.getByText("Checked in successfully.")).toBeVisible({ timeout: 9000 });
     await page.getByLabel("Ticket code").fill(guest.ticketCode);
     await button("Check in").click();
     await expect(page.getByRole("alert")).toContainText("Already checked in");
@@ -199,7 +212,35 @@ test("organizer lifecycle with Google and S3 boundaries isolated", async ({ page
     await expect(page.getByRole("status").filter({ hasText: "Manual guest" })).toBeVisible();
     await page.getByRole("tab", { name: /Attendees/ }).click();
     await button("Refresh").click();
+    await expect(page.getByRole("group", { name: "Checked in" })).toContainText("2");
+    await page.route(
+      "**/events/*/registrations",
+      async (route) => {
+        const response = await route.fetch();
+        const rows = await response.json();
+        await route.fulfill({
+          json: rows.map((row: object) => ({
+            ...row,
+            status: "REGISTERED",
+            checkedInAt: undefined,
+          })),
+        });
+      },
+      { times: 1 },
+    );
+    await page.route(
+      "**/events/*",
+      async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({ json: { ...(await response.json()), checkedInCount: 0 } });
+      },
+      { times: 1 },
+    );
+    await button("Refresh").click();
+    await expect(button("Refresh")).toBeEnabled();
+    await expect(page.getByRole("group", { name: "Checked in" })).toContainText("2");
     await page.getByRole("button", { name: /^Waiting/ }).click();
+    await expect(page.getByText("Manual guest", { exact: true })).toHaveCount(0);
     await expect(page.getByText("Lost ticket", { exact: true })).toBeVisible();
     await page.getByLabel("Find a guest").fill("b@example");
     await button("Verify and check in").click();

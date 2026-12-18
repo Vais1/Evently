@@ -1,5 +1,15 @@
 # Testing and submission evidence
 
+## Reliability review · 18 December 2026
+
+The group report draft (Evently-Technical-Report-18-Dec-2026.docx, stored outside the repository) separates historical AWS evidence from this local review. Word opened it as eight pages with five figures.
+
+- Both Chromium journeys failed on the original build when a registration response was dropped after commit and a QR remained visible during a delayed manual check. Both passed after the fixes, including stale counts and guest rows. Google and S3 boundaries were isolated.
+- Production builds, formatting, lint, type checking and 12 Node tests passed. DynamoDB Local verified identical retry at capacity, rejection of a different key and rejection after admission.
+- Chrome opened the physical webcam at 640 × 480. Only synthetic video carried a QR through the scanner. Physical ticket presentation remains pending.
+- [Offline rollout simulation](../../scripts/aws/Test-EventlyRollback.ps1) passed with an unhealthy second API target and stale healthy IDs. No AWS writes were attempted.
+- The root, organizer, web health, API health and public events endpoints returned 503. Lab identity inspection returned ExpiredToken. The outage cause and current fleet state remain unverified.
+
 ## Local acceptance review · 14 December 2026
 
 Environment: Windows, Node 24.21.0, pnpm 10.18.0, Python 3.12, Amazon Corretto 21 and native DynamoDB Local 3.3.1. Tests use random local tables and synthetic records. See [commands](../../AGENTS.md#commands).

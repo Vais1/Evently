@@ -39,8 +39,11 @@ const now = () => new Date().toISOString();
 export const ended = (event: { endsAt: string }) => event.endsAt <= now();
 
 export function token() {
+  return encodeToken(randomBytes(16).toString("hex"));
+}
+function encodeToken(hex: string) {
   const alphabet = "0123456789ABCDEFGHJKMNPQRSTVWXYZ";
-  let bits = BigInt(`0x${randomBytes(16).toString("hex")}`);
+  let bits = BigInt(`0x${hex}`);
   let result = "";
   for (let i = 0; i < 26; i++) {
     result = alphabet[Number(bits & 31n)] + result;
@@ -153,12 +156,15 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
   async function register(
     id: string,
     guest: Guest,
+    retryKey?: string,
   ): Promise<Ticket | "EVENT_CLOSED" | "EVENT_FULL" | "DUPLICATE_EMAIL" | "CONFLICT"> {
     const current = await event(id);
     if (current?.status !== "PUBLISHED" || ended(current)) return "EVENT_CLOSED";
     const email = guest.email.trim().toLowerCase();
-    const ticketCode = token(),
-      registrationId = randomUUID(),
+    const codeFor = (registrationId: string) =>
+      encodeToken(hash(`evently-ticket:${registrationId}:${retryKey}`).slice(0, 32));
+    const registrationId = randomUUID(),
+      ticketCode = retryKey ? codeFor(registrationId) : token(),
       registeredAt = now();
     const claim = { pk: eventKey(id).pk, sk: `EMAIL#${hash(email)}` };
     const put = { TableName, ConditionExpression: "attribute_not_exists(pk)" };
@@ -191,8 +197,8 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
       },
       { Put: { ...put, Item: { ...claim, registrationId, createdAt: registeredAt } } },
     ]);
-    if (success) {
-      const { title, venue, startsAt, endsAt } = current;
+    function receipt(ticketCode: string, registrationId: string, event: PublicEvent) {
+      const { title, venue, startsAt, endsAt } = event;
       return {
         ticketCode,
         qrPayload: ticketCode,
@@ -200,9 +206,24 @@ export function repository(db: DynamoDBDocumentClient, TableName = "EventlyData"
         event: { eventId: id, title, venue, startsAt, endsAt },
       };
     }
+    if (success) return receipt(ticketCode, registrationId, current);
     const latest = await event(id);
     if (latest?.status !== "PUBLISHED") return "EVENT_CLOSED";
-    if (await get(claim)) return "DUPLICATE_EMAIL";
+    const existing = await get<{ registrationId: string }>(claim);
+    if (existing) {
+      if (retryKey) {
+        const code = codeFor(existing.registrationId);
+        const row = await get<Registration>(ticketKey(code));
+        if (
+          row?.registrationId === existing.registrationId &&
+          row.attendeeName === guest.name.trim() &&
+          row.status === "REGISTERED" &&
+          Date.now() - Date.parse(row.registeredAt) < 900000
+        )
+          return receipt(code, existing.registrationId, latest);
+      }
+      return "DUPLICATE_EMAIL";
+    }
     return latest.registeredCount >= latest.capacity ? "EVENT_FULL" : "CONFLICT";
   }
   async function checkIn(owner: string, id: string, code: string) {

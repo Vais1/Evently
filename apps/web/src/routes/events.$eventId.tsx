@@ -49,7 +49,18 @@ function Details() {
 }
 function Registration({ event }: { event: PublicEvent }) {
   const [ready, setReady] = useState(false);
-  useEffect(() => setReady(true), []);
+  const storageKey = `evently:pending:${event.eventId}`;
+  const retryKey = useRef("");
+  const [retrying, setRetrying] = useState(false);
+  useEffect(() => {
+    try {
+      retryKey.current = sessionStorage.getItem(storageKey) ?? "";
+      setRetrying(Boolean(retryKey.current));
+    } catch {
+      // Storage may be disabled. Keep the key in memory for this page.
+    }
+    setReady(true);
+  }, [storageKey]);
   const [ticket, setTicket] = useState<Ticket>();
   const [errors, setErrors] = useState<Partial<ReturnType<typeof validate>>>({});
   const [message, setMessage] = useState("");
@@ -103,7 +114,7 @@ function Registration({ event }: { event: PublicEvent }) {
                 />
               </div>
             )}
-            {event.registeredCount < event.capacity && !closed && (
+            {(event.registeredCount < event.capacity || retrying) && !closed && (
               <form
                 className="grid gap-4"
                 aria-busy={pending}
@@ -127,17 +138,35 @@ function Registration({ event }: { event: PublicEvent }) {
                   locked.current = true;
                   setPending(true);
                   try {
+                    retryKey.current ||= Array.from(
+                      crypto.getRandomValues(new Uint8Array(32)),
+                      (b) => b.toString(16).padStart(2, "0"),
+                    ).join("");
+                    try {
+                      sessionStorage.setItem(storageKey, retryKey.current);
+                    } catch {
+                      // The in-memory key still works until reload.
+                    }
                     const res = await fetch(
                       `/api/events/${encodeURIComponent(event.eventId)}/registrations`,
                       {
                         method: "POST",
-                        headers: { "Content-Type": "application/json" },
+                        headers: {
+                          "Content-Type": "application/json",
+                          "Idempotency-Key": retryKey.current,
+                        },
                         body: JSON.stringify(guest),
                         signal: AbortSignal.timeout(15000),
                       },
                     );
                     if (res.status === 201) {
                       setTicket(await res.json());
+                      retryKey.current = "";
+                      try {
+                        sessionStorage.removeItem(storageKey);
+                      } catch {
+                        // Storage may be disabled.
+                      }
                       return;
                     }
                     const { error } = (await res.json()) as ApiError;
@@ -150,7 +179,7 @@ function Registration({ event }: { event: PublicEvent }) {
                     }
                   } catch {
                     setMessage(
-                      "We could not confirm registration. Try again or contact the organizer if your email is already registered.",
+                      "We could not confirm registration. Retry here with the same details within 15 minutes. If registration closes, contact the organizer.",
                     );
                   } finally {
                     locked.current = false;
